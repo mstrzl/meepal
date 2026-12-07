@@ -282,6 +282,8 @@
   .dpad .chip{min-width:0;width:100%;height:46px;font-size:19px;padding:0}
   .dpad .chip.wide2{grid-column:span 2;font-size:16px}
   .dpad .chip:disabled{opacity:.35}
+  .dpad .chip.dundo{background:var(--secondary-container);color:var(--on-secondary-container);font-size:16px}
+  .dpad .chip.dnext{font-size:14px}
   .dboard .rankrow.cur{background:color-mix(in srgb,var(--g) 12%,transparent);border-radius:12px}
   /* Flip 7 */
   .fs{display:flex;align-items:center;gap:10px;padding:10px;border-radius:18px;background:var(--sc-lowest);box-shadow:0 0 0 1.5px var(--edge), 0 3px 0 var(--edge)}
@@ -1291,7 +1293,7 @@ SCREENS.settings = () => {
       <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer parties, joueurs et historique","Delete games, players and history")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.21.0</p>`;
+    <p class="foot">Meepal - The board game companion · v2.21.1</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
@@ -1431,7 +1433,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.21.0</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.21.1</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -2475,7 +2477,8 @@ function dartsPlay(gid){
     view.innerHTML = `<div class="card center"><div style="font-size:40px">🎯</div><div style="font-size:21px;font-weight:800">${T(`${esc(byId(D.winner).name)} gagne la manche !`, `${esc(byId(D.winner).name)} wins the leg!`)}</div>
       <p class="muted">${T(`Moyenne : ${avg(D.winner)} points par volée`, `Average: ${avg(D.winner)} points per visit`)}</p></div>${board}${palmaresCard(gid)}`;
     bindPalmares();
-    const f = footer(`<button class="btn" id="again">${T("Manche suivante","Next leg")}</button>`);
+    const f = footer(`<div class="row"><button class="btn ghost" id="undoWin" style="flex:none;padding-inline:16px">↶ ${T("Annuler","Undo")}</button><button class="btn" id="again">${T("Manche suivante","Next leg")}</button></div>`);
+    f.querySelector("#undoWin").onclick = () => { sfx.tap(); unrecordGame(gid, game); dartsUndo(game); save(); render(); };
     f.querySelector("#again").onclick = () => { dartsNewLeg(game, (D.first + 1) % n); save(); sfx.pop(); render(); };
     return;
   }
@@ -2493,8 +2496,8 @@ function dartsPlay(gid){
       <div class="dpad">${Array.from({length:20},(_,i)=>`<button class="chip" data-dv="${i+1}">${i+1}</button>`).join("")}
         <button class="chip" data-dv="25" ${mul===3?"disabled":""}>${mul===2?"Bull":"25"}</button>
         <button class="chip" data-dv="0">0</button>
-        <button class="chip" id="dBack">⌫</button>
-        <button class="chip wide2" id="dNext">${T("Volée ›","Next ›")}</button></div>
+        <button class="chip wide2 dundo" id="dBack" ${D.darts.length || D.log.length ? "" : "disabled"}>↶ ${T("Annuler","Undo")}</button>
+        <button class="chip dnext" id="dNext">${T("Volée ›","Next ›")}</button></div>
     </div>${board}`;
 
   const commit = () => {
@@ -2519,7 +2522,7 @@ function dartsPlay(gid){
     save(); render();
     if(done){ busy = true; setTimeout(commit, 700); }
   });
-  document.getElementById("dBack").onclick = () => { if(busy) return; sfx.tap(); if(D.darts.length) D.darts.pop(); else dartsUndo(game); save(); render(); };
+  document.getElementById("dBack").onclick = () => { if(busy) return; sfx.tap(); if(D.darts.length) D.darts.pop(); else { dartsUndo(game); toast(T("Volée précédente rouverte","Previous visit reopened")); } save(); render(); };
   document.getElementById("dNext").onclick = () => { if(busy) return; commit(); };
 }
 
