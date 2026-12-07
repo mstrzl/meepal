@@ -17,7 +17,9 @@
    (l'app Android passe #dark / #light puis appelle setTheme() quand le système change). */
 (function(){
   let sys = /^#(dark|light)$/.test(location.hash) ? location.hash.slice(1) : null, pref = "auto";
-  try { pref = (JSON.parse(localStorage.getItem("compagnon-jeux-v1")) || {}).theme || "auto"; } catch(e){}
+  let ui = "tactile";
+  try { const st = JSON.parse(localStorage.getItem("compagnon-jeux-v1")) || {}; pref = st.theme || "auto"; ui = st.ui || "tactile"; } catch(e){}
+  if(ui === "tactile") document.documentElement.dataset.ui = "tactile";
   const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
   function apply(){
     const eff = pref !== "auto" ? pref : (sys || (mq && mq.matches ? "dark" : "light"));
@@ -282,7 +284,7 @@
   .dpad .chip{min-width:0;width:100%;height:46px;font-size:19px;padding:0}
   .dpad .chip.wide2{grid-column:span 2;font-size:16px}
   .dpad .chip:disabled{opacity:.35}
-  .dpad .chip.dundo{background:var(--secondary-container);color:var(--on-secondary-container);font-size:16px}
+  .dpad .chip.dundo{font-size:16px}
   .dpad .chip.dnext{font-size:14px}
   .dboard .rankrow.cur{background:color-mix(in srgb,var(--g) 12%,transparent);border-radius:12px}
   /* Flip 7 */
@@ -539,6 +541,86 @@
   body[data-game="flip"]{--g:#c2307a;--g-deep:#8a1f56}
   body[data-game="six"]{--g:#7a4bc2;--g-deep:#55318f}
   body[data-game="darts"]{--g:#2f5d8a;--g-deep:#1d3f63}
+  /* ============ Interface « tactile » (v2.22) : relief marqué, touches en volume, contraste renforcé en sombre ============
+     Activée par <html data-ui="tactile"> ; « Classique » = sans attribut. */
+  :root[data-ui=tactile]{
+    --edge:rgba(90,50,25,.22); --edge-strong:rgba(90,50,25,.36);
+    --cap-top:#fffdf8; --cap-bot:#f3e3cc; --cap-hi:rgba(255,255,255,.95); --cap-rim:rgba(90,50,25,.28); --cap-side:#d9bf9f; --cap-drop:rgba(90,45,20,.32);
+    --well:#efdcc2; --well-sh:rgba(90,45,20,.28);
+    --card-top:#fffcf6; --card-bot:#fdf3e6;
+  }
+  :root[data-ui=tactile][data-theme=dark]{
+    --paper:#140d0a; --paper2:#1d1410; --surface:#140d0a;
+    --sc-lowest:#33241d; --sc-low:#2e211b; --sc:#3a2a22; --sc-high:#4a372d; --sc-highest:#5a4437;
+    --on-surface:#fff1e4; --on-surface-variant:#e6cbb5; --outline:#c09f86; --outline-variant:#6e5546;
+    --edge:rgba(255,215,180,.17); --edge-strong:rgba(255,215,180,.3);
+    --cap-top:#6a5242; --cap-bot:#4f3b30; --cap-hi:rgba(255,235,215,.22); --cap-rim:rgba(0,0,0,.7); --cap-side:#1b120e; --cap-drop:rgba(0,0,0,.6);
+    --well:#22170f; --well-sh:rgba(0,0,0,.65);
+    --card-top:#3b2a22; --card-bot:#2f221b;
+  }
+  /* surfaces : cartes et rangées en relief, éclairées par le haut */
+  [data-ui=tactile] .card,[data-ui=tactile] .bid,[data-ui=tactile] .fs,[data-ui=tactile] .fp,[data-ui=tactile] .pitem:not(.off),[data-ui=tactile] .kpi,
+  [data-ui=tactile] .tile,[data-ui=tactile] .preset:not(.on){
+    background:linear-gradient(180deg,var(--card-top),var(--card-bot));
+    box-shadow:inset 0 1px 0 var(--cap-hi), 0 0 0 1px var(--edge-strong), 0 3px 0 var(--edge-strong), 0 10px 18px -10px var(--cap-drop)}
+  [data-ui=tactile] .card .card,[data-ui=tactile] .card .bid,[data-ui=tactile] .card .fs,[data-ui=tactile] .card .fp{box-shadow:inset 0 1px 0 var(--cap-hi), 0 0 0 1px var(--edge-strong), 0 3px 0 var(--edge-strong)}
+  [data-ui=tactile] .bid.current{background:linear-gradient(180deg,color-mix(in srgb,var(--secondary) 30%,var(--card-top)),color-mix(in srgb,var(--secondary) 22%,var(--card-bot)));
+    box-shadow:inset 0 1px 0 var(--cap-hi), 0 0 0 3px var(--secondary), 0 5px 0 var(--secondary-deep), 0 12px 18px -10px var(--cap-drop)}
+  [data-ui=tactile] .fp.bust,[data-ui=tactile] .fs.bust{background:linear-gradient(180deg,color-mix(in srgb,var(--error) 18%,var(--card-top)),color-mix(in srgb,var(--error) 14%,var(--card-bot)))}
+  [data-ui=tactile] .ch{background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 22%,var(--card-top)),color-mix(in srgb,var(--tone) 12%,var(--card-top)))}
+  [data-ui=tactile] .ci{background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 80%,#fff),var(--tone) 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 var(--tone-deep)}
+  /* touches : puces, +/−, multiplicateurs, segments, cases à cocher du Yahtzee */
+  [data-ui=tactile] .chip,[data-ui=tactile] .stepper button,[data-ui=tactile] .dmul button,[data-ui=tactile] .wcell,[data-ui=tactile] .ttile,
+  [data-ui=tactile] table.ysheet td.pick.man,[data-ui=tactile] table.ysheet td.pick.p0,[data-ui=tactile] .pickcell .ed button{
+    background:linear-gradient(180deg,var(--cap-top),var(--cap-bot));color:var(--on-surface);
+    box-shadow:inset 0 1px 0 var(--cap-hi), 0 0 0 1px var(--cap-rim), 0 4px 0 var(--cap-side), 0 7px 10px -4px var(--cap-drop)}
+  [data-ui=tactile] .stepper button{color:var(--g)}
+  [data-ui=tactile][data-theme=dark] .stepper button{color:color-mix(in srgb,var(--g) 70%,#fff)}
+  [data-ui=tactile] .chip:active,[data-ui=tactile] .stepper button:active,[data-ui=tactile] .dmul button:active,[data-ui=tactile] .ttile:active,
+  [data-ui=tactile] table.ysheet td.pick:active,[data-ui=tactile] .wcell:active{transform:translateY(3px);
+    box-shadow:inset 0 1px 0 var(--cap-hi), 0 0 0 1px var(--cap-rim), 0 1px 0 var(--cap-side), inset 0 2px 5px var(--cap-drop)}
+  [data-ui=tactile] .chip.sel,[data-ui=tactile] .dmul button.on,[data-ui=tactile] table.ysheet td.pick:not(.man):not(.p0){
+    background:linear-gradient(180deg,color-mix(in srgb,var(--g) 78%,#fff),var(--g) 50%,color-mix(in srgb,var(--g) 88%,#000));color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.3);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45), 0 0 0 1px var(--g-deep), 0 4px 0 var(--g-deep), 0 8px 12px -4px var(--cap-drop)}
+  [data-ui=tactile] .dmul button[data-mul="2"].on{background:linear-gradient(180deg,#46b3a5,var(--tertiary));box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 4px 0 #1c6158}
+  [data-ui=tactile] .chip.no{background:var(--well);box-shadow:inset 0 2px 4px var(--well-sh), inset 0 0 0 1px var(--edge)}
+  [data-ui=tactile] .chip:disabled{opacity:.4}
+  [data-ui=tactile] table.ysheet td.pick.man{color:var(--g);font-weight:700}
+  [data-ui=tactile][data-theme=dark] table.ysheet td.pick.man{color:color-mix(in srgb,var(--g) 65%,#fff)}
+  [data-ui=tactile] table.ysheet td.pick.p0{color:var(--on-surface-variant)}
+  [data-ui=tactile] table.ysheet td.cur{background:color-mix(in srgb,var(--secondary) 24%,transparent)}
+  [data-ui=tactile] table.ysheet tr.sub td{background:var(--well);box-shadow:inset 0 2px 3px var(--well-sh)}
+  /* boutons principaux : dégradé, reflet, épaisseur */
+  [data-ui=tactile] .btn{background:linear-gradient(180deg,color-mix(in srgb,var(--g) 78%,#fff),var(--g) 48%,color-mix(in srgb,var(--g) 86%,#000));
+    text-shadow:0 1px 0 rgba(0,0,0,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -2px 0 rgba(0,0,0,.12), 0 0 0 1px var(--g-deep), 0 5px 0 var(--g-deep), 0 12px 16px -8px var(--cap-drop)}
+  [data-ui=tactile] .btn:active{transform:translateY(4px);box-shadow:inset 0 2px 6px rgba(0,0,0,.3), 0 0 0 1px var(--g-deep), 0 1px 0 var(--g-deep)}
+  [data-ui=tactile] .btn.soft{background:linear-gradient(180deg,color-mix(in srgb,var(--secondary-container) 70%,#fff),var(--secondary-container));color:var(--on-secondary-container);text-shadow:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 1px var(--secondary-deep), 0 4px 0 var(--secondary-deep), 0 10px 14px -8px var(--cap-drop)}
+  [data-ui=tactile][data-theme=dark] .btn.soft{background:linear-gradient(180deg,#7a5a1c,#5c4210);color:#fff0cc;box-shadow:inset 0 1px 0 rgba(255,230,180,.3), 0 0 0 1px #2a1d05, 0 4px 0 #2a1d05, 0 10px 14px -8px var(--cap-drop)}
+  [data-ui=tactile] .btn.ghost{background:linear-gradient(180deg,var(--cap-top),var(--cap-bot));color:var(--g-deep);text-shadow:none;
+    box-shadow:inset 0 1px 0 var(--cap-hi), 0 0 0 2px var(--g), 0 4px 0 var(--g-deep), 0 10px 14px -8px var(--cap-drop)}
+  [data-ui=tactile][data-theme=dark] .btn.ghost{color:color-mix(in srgb,var(--g) 60%,#fff)}
+  [data-ui=tactile] .btn.danger{background:linear-gradient(180deg,#e2584a,#c8372a 50%,#a92a1e);box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 0 0 1px #8f1d10, 0 5px 0 #8f1d10, 0 12px 16px -8px var(--cap-drop)}
+  [data-ui=tactile] .btn:disabled{background:var(--well);color:color-mix(in srgb,var(--on-surface) 40%,transparent);text-shadow:none;box-shadow:inset 0 2px 4px var(--well-sh), inset 0 0 0 1px var(--edge)}
+  [data-ui=tactile] .btn.soft:active,[data-ui=tactile] .btn.ghost:active{box-shadow:inset 0 2px 6px var(--cap-drop), 0 0 0 1px var(--cap-rim), 0 1px 0 var(--cap-side)}
+  /* creux : champs de saisie, pistes, valeurs à remplir */
+  [data-ui=tactile] input[type=text],[data-ui=tactile] .fs input.fin{background:var(--well);box-shadow:inset 0 2px 5px var(--well-sh), inset 0 0 0 1.5px var(--outline-variant)}
+  [data-ui=tactile] input[type=text]:focus,[data-ui=tactile] .fs input.fin:focus{box-shadow:inset 0 2px 5px var(--well-sh), inset 0 0 0 2.5px var(--g)}
+  [data-ui=tactile] .seg,[data-ui=tactile] .sumbar,[data-ui=tactile] .pbar,[data-ui=tactile] .bar .bt,[data-ui=tactile] .dslot:not(.on):not(.sum){background:var(--well);box-shadow:inset 0 2px 5px var(--well-sh)}
+  [data-ui=tactile] .seg button.on,[data-ui=tactile] .dslot.on{background:linear-gradient(180deg,var(--cap-top),var(--cap-bot));box-shadow:inset 0 1px 0 var(--cap-hi), 0 0 0 1px var(--cap-rim), 0 3px 0 var(--cap-side)}
+  [data-ui=tactile] .bid.unset .bidval{background:var(--well);color:var(--on-surface-variant);box-shadow:inset 0 2px 5px var(--well-sh), inset 0 0 0 1.5px var(--outline-variant)}
+  [data-ui=tactile] .bidval,[data-ui=tactile] .seat,[data-ui=tactile] .dslot.sum{background:linear-gradient(180deg,color-mix(in srgb,var(--g) 78%,#fff),var(--g) 55%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 var(--g-deep)}
+  [data-ui=tactile] .pitem.off{background:var(--well);opacity:.75;box-shadow:inset 0 2px 4px var(--well-sh)}
+  [data-ui=tactile] .tgl{background:var(--well);box-shadow:inset 0 2px 5px var(--well-sh), inset 0 0 0 1.5px var(--outline)}
+  [data-ui=tactile] .tgl::after{background:linear-gradient(180deg,#fff,#d8c8b8);box-shadow:0 2px 3px rgba(0,0,0,.4)}
+  [data-ui=tactile] .tgl:checked{background:linear-gradient(180deg,#1f6e64,var(--tertiary));box-shadow:inset 0 2px 5px rgba(0,0,0,.35)}
+  [data-ui=tactile] .chk{width:26px;height:26px}
+  [data-ui=tactile] .handle{color:var(--on-surface-variant)}
+  [data-ui=tactile] .ydock{box-shadow:inset 0 1px 0 var(--cap-hi), 0 0 0 1px var(--edge-strong), 0 4px 0 var(--edge-strong), 0 16px 26px -12px var(--cap-drop)}
+  [data-ui=tactile] .gtile{box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 0 0 1px rgba(0,0,0,.2), 0 6px 0 var(--c3), 0 16px 22px -12px var(--c3)}
+  [data-ui=tactile] .opt + .opt,[data-ui=tactile] .subh{border-top-color:var(--outline-variant)}
+  #uiBtn{font-family:"Fredoka",sans-serif;font-weight:700;font-size:13px;letter-spacing:.02em}
+  #uiBtn span{display:grid;place-items:center;width:34px;height:26px;border-radius:9px;box-shadow:inset 0 0 0 1.5px currentColor}
 </style>
 </head>
 <body>
@@ -546,6 +628,7 @@
   <header>
     <button id="backBtn" aria-label="Retour" style="display:none"><svg viewBox="0 0 24 24"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg></button>
     <h1 id="title">Meepal</h1>
+    <button id="uiBtn" style="display:none"><span>A|B</span></button>
     <span id="headerExtra"></span>
   </header>
   <main id="view"></main>
@@ -655,6 +738,7 @@ function render(nav){
   backBtn.style.display = stack.length > 1 ? "" : "none";
   backBtn.setAttribute("aria-label", T("Retour","Back"));
   headerExtra.innerHTML = "";
+  uiButton();
   const gid = top.params && top.params.g;
   if(gid && GAMES[gid]) document.body.dataset.game = gid; else delete document.body.dataset.game;
   footerStale = true;
@@ -1250,6 +1334,23 @@ function soundButton(){
   if(home) document.getElementById("setBtn").onclick = () => go("settings", {});
 }
 
+/* ---------- Style d'interface : « tactile » (défaut) ou « classique » ; bouton A|B pour comparer ---------- */
+function applyUi(){
+  if((state.ui || "tactile") === "tactile") document.documentElement.dataset.ui = "tactile";
+  else delete document.documentElement.dataset.ui;
+}
+function toggleUi(){
+  state.ui = (state.ui || "tactile") === "tactile" ? "classic" : "tactile"; save(); applyUi(); sfx.tap();
+  toast(state.ui === "tactile" ? T("Interface tactile","Tactile interface") : T("Interface classique","Classic interface"));
+  if(stack[stack.length-1].screen === "settings") render();
+}
+function uiButton(){
+  const b = document.getElementById("uiBtn");
+  b.style.display = state.uiCompare === false ? "none" : "";
+  b.setAttribute("aria-label", T("Changer d'interface (comparer)","Switch interface (compare)"));
+  b.onclick = toggleUi;
+}
+
 /* ---------- Écran toujours allumé ---------- */
 let wakeLock = null;
 async function applyKeepOn(){
@@ -1278,6 +1379,10 @@ SCREENS.settings = () => {
     <div class="card" data-k="look">${ch("palette",T("Apparence","Appearance"),"","g")}
       <p class="muted small" style="margin:0 0 10px">${T("Thème de l'application","App theme")}</p>
       <div class="seg">${Object.entries(THEMES).map(([k,t]) => `<button data-th="${k}" class="${th===k?"on":""}">${t.l}</button>`).join("")}</div>
+      <p class="muted small" style="margin:14px 0 10px">${T("Style de l'interface","Interface style")}</p>
+      <div class="seg">${[["tactile",T("Tactile","Tactile")],["classic",T("Classique","Classic")]].map(([k,l]) => `<button data-ui="${k}" class="${(state.ui||"tactile")===k?"on":""}">${l}</button>`).join("")}</div>
+      <label class="switchrow" style="margin-top:14px"><span><b>${T("Bouton A|B en haut","A|B button at the top")}</b><small>${T("pour passer d'un style à l'autre sur n'importe quel écran","to switch between styles on any screen")}</small></span>
+        <input type="checkbox" class="tgl" id="uiCmp" ${state.uiCompare===false?"":"checked"}></label>
     </div>
     <div class="card" data-k="snd">${ch("vol",T("Son","Sound"),"","mustard")}
       <p class="muted small" style="margin:0 0 10px">${T("Roulette, ping, dés et petits clics","Wheel, ping, dice and little clicks")}</p>
@@ -1293,13 +1398,17 @@ SCREENS.settings = () => {
       <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer parties, joueurs et historique","Delete games, players and history")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.21.1</p>`;
+    <p class="foot">Meepal - The board game companion · v2.22.0</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
   view.querySelectorAll("[data-th]").forEach(b => b.onclick = () => {
     state.theme = b.dataset.th; save(); window.setThemePref(state.theme); sfx.tap(); render();
   });
+  view.querySelectorAll("button[data-ui]").forEach(b => b.onclick = () => {
+    state.ui = b.dataset.ui; save(); applyUi(); sfx.tap(); render();
+  });
+  document.getElementById("uiCmp").onchange = e => { state.uiCompare = e.target.checked; save(); sfx.tap(); uiButton(); };
   view.querySelectorAll("[data-snd]").forEach(b => b.onclick = () => {
     state.sound = b.dataset.snd === "1"; save(); if(state.sound) sfx.ping(); render();
   });
@@ -1433,7 +1542,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.21.1</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.22.0</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -1926,13 +2035,14 @@ function rikikiSchedule(game){
 function gameSetup(gid){
   const G = GAMES[gid], game = getGame(gid);
   game.order = game.order.filter(byId);
-  const resuming = game._resume && G.kind === "bid" && game.rounds.length;
+  const resuming = !!(game._resume && (G.kind === "bid" ? game.rounds.length : G.kind === "yams" ? game.y : G.kind === "flip" ? game.f : game.d));
   view.innerHTML = `
     <div class="card">
       ${ch("group",T("Qui joue ?","Who's playing?"),'<span id="tg"></span>',"g")}
       <p class="muted small" style="margin:6px 0 10px">${T("Coche les joueurs présents et glisse ⠿ pour les mettre dans l'ordre de la table (sens du jeu).","Tick the players who are here and drag ⠿ to put them in table order (direction of play).")}</p>
       <div id="addZone" style="margin-bottom:12px"></div>
       <div id="listZone"></div>
+      <button class="btn ghost block" id="shuffleBtn" style="margin-top:10px">🔀 ${T("Ordre aléatoire","Random order")}</button>
     </div>
     ${G.kind === "bid" ? `<div class="card">
       ${ch("cards", resuming ? T("Donneur de la manche en cours","Dealer of the current round") : T("Premier donneur","First dealer"), "", "mustard")}
@@ -1941,7 +2051,7 @@ function gameSetup(gid){
     </div>` : ""}
     ${G.schedule && !resuming ? `<div class="card" id="rikOpts"></div>` : ""}
     ${G.kind === "flip" ? `<div class="card" id="flipOpts"></div>` : ""}
-    ${G.kind === "darts" ? `<div class="card" id="dartOpts"></div>` : ""}
+    ${G.kind === "darts" && !resuming ? `<div class="card" id="dartOpts"></div>` : ""}
     ${palmaresCard(gid)}`;
   bindPalmares();
   let dealer = game.order[game.dealerIdx] || game.order[0];
@@ -2057,6 +2167,19 @@ function gameSetup(gid){
     z.querySelector("#capM").disabled = max <= 1; z.querySelector("#capP").disabled = max >= hardMax;
   };
   addPlayerForm(document.getElementById("addZone"), p => { game.order.push(p.id); save(); drawList(); });
+  // mélange les joueurs cochés entre leurs places à table (les non cochés ne bougent pas)
+  document.getElementById("shuffleBtn").onclick = () => {
+    if(spinning) return;
+    if(game.order.length < 2){ toast(T("Coche au moins 2 joueurs","Tick at least 2 players")); return; }
+    const sel = new Set(game.order), ids = [...game.order];
+    for(let i = ids.length - 1; i > 0; i--){ const j = Math.floor(cryptoRand() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+    let k = 0;
+    game.seats = game.seats.map(id => sel.has(id) ? ids[k++] : id);
+    game.order = game.seats.filter(id => sel.has(id));
+    if(G.kind === "bid") game.dealerIdx = Math.max(0, game.order.indexOf(dealer));
+    save(); sfx.ping(); drawList();
+    toast(T("Ordre mélangé : ","Shuffled order: ") + game.order.map(id => byId(id).name).join(" → "));
+  };
   drawList();
 
   const f = footer(`<button class="btn" id="startBtn">${resuming ? T("Reprendre la partie","Resume the game") : T("Commencer la partie","Start the game")}</button>`);
@@ -2067,6 +2190,7 @@ function gameSetup(gid){
     if(n > G.max){ toast(T(`${G.max} joueurs maximum`, `${G.max} players maximum`)); return; }
     sfx.pop();
     if(!resuming) newGameId(game);
+    if(resuming && G.kind !== "bid"){ resumeWithPlayers(game, G); game.started = true; game._resume = false; delete game._prevOrder; save(); render(); return; }
     if(G.kind === "yams"){ yamsStart(game); save(); render(); return; }
     if(G.kind === "flip"){ game.started = true; game.f = { rounds:[], cur:{} }; save(); render(); return; }
     if(G.kind === "darts"){ game.started = true; dartsNewLeg(game, 0); save(); render(); return; }
@@ -2082,7 +2206,7 @@ function gameSetup(gid){
         if(game.schedule.length <= k) game.schedule.push(Math.min(cur.cards, Math.max(...ns)));
         cur.cards = game.schedule[k]; clampBids(cur);
       }
-      game.started = true; game._resume = false; save(); render(); return;
+      game.started = true; game._resume = false; delete game._prevOrder; save(); render(); return;
     }
     game.dealerIdx = game.order.indexOf(dealer);
     game.started = true;
@@ -2090,6 +2214,52 @@ function gameSetup(gid){
     game.rounds = [newRound(game, game.dealerIdx, game.schedule ? game.schedule[0] : 5, true)];
     save(); render();
   };
+}
+
+/* reprise après « Modifier l'ordre / les joueurs » (Yahtzee, Flip 7, 6 qui prend, fléchettes) :
+   les nouveaux joueurs reçoivent une feuille vierge, le même joueur garde la main */
+function remapTurn(turn, prev, next){
+  if(!prev.length || !next.length) return 0;
+  const round = Math.floor(turn / prev.length);
+  // joueur courant, ou le premier joueur suivant encore présent
+  for(let k = 0; k < prev.length; k++){
+    const idx = next.indexOf(prev[(turn + k) % prev.length]);
+    if(idx >= 0) return round * next.length + idx;
+  }
+  return round * next.length;
+}
+function resumeWithPlayers(game, G){
+  const prev = (game._prevOrder || game.order).filter(id => byId(id)), next = game.order;
+  if(G.kind === "yams" && game.y){
+    const y = game.y, wasCur = prev[y.turn % Math.max(1, prev.length)];
+    next.forEach(id => { if(!y.scores[id]) y.scores[id] = {}; });
+    y.turn = remapTurn(y.turn, prev, next);
+    y.log.forEach(e => e.turn = remapTurn(e.turn, prev, next));
+    if(next[y.turn % next.length] !== wasCur){ y.rolls = 0; y.held = [false,false,false,false,false]; }
+    yamsSkipFull(game);
+  } else if(G.kind === "darts" && game.d){
+    const D = game.d, o = game.dopts || { start:501 }, wasCur = prev[D.turn % Math.max(1, prev.length)];
+    next.forEach(id => {
+      if(D.rem[id] == null) D.rem[id] = o.start;
+      if(D.thrown[id] == null) D.thrown[id] = 0;
+      if(D.scored[id] == null) D.scored[id] = 0;
+      if(D.legs[id] == null) D.legs[id] = 0;
+    });
+    const firstId = prev[D.first % Math.max(1, prev.length)];
+    D.turn = remapTurn(D.turn, prev, next);
+    D.log.forEach(e => e.turn = remapTurn(e.turn, prev, next));
+    D.first = Math.max(0, next.indexOf(firstId));
+    if(next[D.turn % next.length] !== wasCur){ D.darts = []; D.mul = 1; }
+    if(D.winner && !next.includes(D.winner)) D.winner = null;
+  }
+  // Flip 7 / 6 qui prend : un joueur absent d'une manche compte 0 (flipScore), rien à faire
+}
+// Yahtzee : passe les joueurs dont la feuille est déjà pleine (ex. arrivés en cours de partie, les autres finissent)
+function yamsSkipFull(game){
+  const y = game.y, n = game.order.length;
+  const full = id => YCATS.every(c => y.scores[id][c.k] != null);
+  if(game.order.every(full)) return;
+  for(let k = 0; k < n && full(game.order[y.turn % n]); k++) y.turn++;
 }
 
 function newRound(game, dealerIdx, cards, sumRule){
@@ -2307,7 +2477,7 @@ function gameMenu(gid){
   const canUndo = G.kind === "darts" ? !!(game.d && (game.d.log.length || game.d.darts.length)) : G.kind === "yams" ? (game.y && game.y.log.length > 0) : G.kind === "flip" ? (game.f && game.f.rounds.length > 0) : game.rounds.length >= 2;
   document.getElementById("dlgBody").innerHTML = `
     <p style="margin:0 0 14px;font-weight:700">${T("Options de la partie","Game options")}</p>
-    ${G.kind === "bid" ? `<button class="btn soft block" data-m="order" style="margin-bottom:8px">${T("Modifier l'ordre / les joueurs","Change order / players")}</button>` : ""}
+    <button class="btn soft block" data-m="order" style="margin-bottom:8px">${T("Ajouter / retirer des joueurs, ordre","Add / remove players, order")}</button>
     <button class="btn soft block" data-m="undo" style="margin-bottom:8px" ${canUndo?"":"disabled"}>${G.kind==="yams"?T("Annuler le dernier score","Undo last score"):G.kind==="darts"?T("Annuler la dernière fléchette","Undo last dart"):G.kind==="flip"?T("Rouvrir la dernière manche","Reopen last round"):T("Supprimer la dernière manche","Delete last round")}</button>
     <button class="btn ghost block" data-m="new" style="margin-bottom:8px">${T("Nouvelle partie","New game")}</button>
     <button class="btn block" data-m="close">${T("Fermer","Close")}</button>`;
@@ -2316,8 +2486,8 @@ function gameMenu(gid){
     const m = b.dataset.m;
     if(m === "order"){
       game.started = false;
-      const cur = game.rounds[game.rounds.length-1];
-      game.dealerIdx = Math.max(0, game.order.indexOf(cur.dealer));
+      if(G.kind === "bid"){ const cur = game.rounds[game.rounds.length-1]; game.dealerIdx = Math.max(0, game.order.indexOf(cur.dealer)); }
+      game._prevOrder = [...game.order];
       game._resume = true; save(); render();
     } else if(m === "undo"){
       if(G.kind === "yams"){ yamsUndo(game); unrecordGame(gid, game); save(); render(); return; }
@@ -2758,7 +2928,7 @@ function yamsPlay(gid){
     y.log.push({ id:pid, k, turn:y.turn, dice:[...y.dice], rolls:y.rolls, yb:isY });
     sc[k] = v;
     if(isY){ sc.yb = (sc.yb||0) + 1; toast(T("Prime Yahtzee +100 !","Yahtzee bonus +100!")); }
-    y.turn++; y.rolls = 0; y.held = [false,false,false,false,false];
+    y.turn++; y.rolls = 0; y.held = [false,false,false,false,false]; yamsSkipFull(game);
     sfx.pop(); save(); render();
     if(game.order.length > 1) toast(`${T("Au tour de","Turn of")} ${byId(game.order[y.turn % n]).name}`);
   };
