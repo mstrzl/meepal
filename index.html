@@ -570,7 +570,7 @@
   [data-ui=tactile] .ch{background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 22%,var(--card-top)),color-mix(in srgb,var(--tone) 12%,var(--card-top)))}
   [data-ui=tactile] .ci{background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 80%,#fff),var(--tone) 60%);box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 3px 0 var(--tone-deep)}
   /* touches : puces, +/−, multiplicateurs, segments, cases à cocher du Yahtzee */
-  [data-ui=tactile] .chip,[data-ui=tactile] .stepper button,[data-ui=tactile] .dmul button,[data-ui=tactile] .wcell,[data-ui=tactile] .ttile,
+  [data-ui=tactile] .chip,[data-ui=tactile] .stepper button,[data-ui=tactile] .dmul button,[data-ui=tactile] .wcell:not(.on):not(.win):not(.off),[data-ui=tactile] .ttile,
   [data-ui=tactile] table.ysheet td.pick.man,[data-ui=tactile] table.ysheet td.pick.p0,[data-ui=tactile] .pickcell .ed button{
     background:linear-gradient(180deg,var(--cap-top),var(--cap-bot));color:var(--on-surface);
     box-shadow:inset 0 1px 0 var(--cap-hi), 0 0 0 1px var(--cap-rim), 0 4px 0 var(--cap-side), 0 7px 10px -4px var(--cap-drop)}
@@ -636,9 +636,18 @@
   :root[data-theme=dark] .dslot.hint{color:#6fd3c5;box-shadow:inset 0 0 0 2px #6fd3c5}
   .dpad .chip.hint,.dmul button.hint{box-shadow:0 0 0 3px var(--tertiary), 0 3px 0 #1c6158 !important}
   :root[data-theme=dark] .dpad .chip.hint,:root[data-theme=dark] .dmul button.hint{box-shadow:0 0 0 3px #6fd3c5, 0 3px 0 #1c6158 !important}
-  .pickcell .native{position:absolute;top:6px;left:6px;width:22px;height:22px;border-radius:7px;display:grid;place-items:center;background:var(--g);color:#fff;box-shadow:0 2px 0 var(--g-deep)}
-  .native svg{width:14px;height:14px;fill:currentColor}
-  .native.inl{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--g);color:#fff;vertical-align:-5px}
+  /* jeux de l'app : coin replié coloré + teinte légèrement différente */
+  .pickcell.app:not(.on):not(.win):not(.off){background:color-mix(in srgb,var(--secondary) 14%,var(--sc-lowest))}
+  .pickcell.app::before,.natkey::before{content:"";position:absolute;top:0;left:0;width:18px;height:18px;border-radius:0 0 10px 0;
+    background:linear-gradient(135deg,var(--primary) 50%,transparent 50%);opacity:.9;pointer-events:none}
+  .pickcell.app.win::before{background:linear-gradient(135deg,#fff 50%,transparent 50%);opacity:.6}
+  .natkey{position:relative;display:inline-block;width:22px;height:18px;border-radius:5px;overflow:hidden;vertical-align:-3px;background:color-mix(in srgb,var(--secondary) 14%,var(--sc-lowest));box-shadow:inset 0 0 0 1px var(--edge-strong)}
+  .natkey::before{border-radius:0 0 6px 0;width:11px;height:11px}
+  [data-ui=tactile] .pickcell.app:not(.on):not(.win):not(.off){--cap-top:color-mix(in srgb,var(--secondary) 16%,#fffdf8);--cap-bot:color-mix(in srgb,var(--secondary) 24%,#f3e3cc)}
+  [data-ui=tactile][data-theme=dark] .pickcell.app:not(.on):not(.win):not(.off){--cap-top:color-mix(in srgb,var(--secondary) 26%,#6a5242);--cap-bot:color-mix(in srgb,var(--secondary) 20%,#4f3b30)}
+  .wheel.reordering>[data-tid]:not(.lifted){opacity:.75}
+  .wcell.lifted{transform:scale(1.06) rotate(-2deg);z-index:3;box-shadow:0 0 0 3px var(--secondary), 0 14px 24px -8px rgba(60,25,10,.55) !important;transition:transform .2s var(--spring)}
+  .wheel [data-tid]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -1416,7 +1425,7 @@ SCREENS.settings = () => {
       <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer parties, joueurs et historique","Delete games, players and history")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.24.0</p>`;
+    <p class="foot">Meepal - The board game companion · v2.24.1</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
@@ -1471,23 +1480,29 @@ function ordered(ids, key){
   const saved = (state.tileOrder && state.tileOrder[key]) || [];
   return [...saved.filter(id => ids.includes(id)), ...ids.filter(id => !saved.includes(id))];
 }
-function enableTileReorder(rail, key){
-  let timer = null, drag = null, sx = 0, sy = 0, lastX = 0, raf = 0;
+function enableTileReorder(rail, key, onOrder){
+  let timer = null, drag = null, sx = 0, sy = 0, lastX = 0, lastY = 0, raf = 0;
   const tiles = () => [...rail.querySelectorAll("[data-tid]")];
   const stop = () => { clearTimeout(timer); timer = null; };
-  rail.addEventListener("contextmenu", e => e.preventDefault());
-  rail.addEventListener("touchmove", e => { if(drag) e.preventDefault(); }, { passive:false });
+  rail._drag = () => drag;
+  if(!rail._reorderBound){
+    rail._reorderBound = true;
+    rail.addEventListener("contextmenu", e => e.preventDefault());
+    rail.addEventListener("touchmove", e => { if(rail._drag()) e.preventDefault(); }, { passive:false });
+  }
   const autoScroll = () => {
     if(!drag) return;
     const r = rail.getBoundingClientRect();
     if(lastX < r.left + 40) rail.scrollLeft -= 8; else if(lastX > r.right - 40) rail.scrollLeft += 8;
+    // grille verticale (liste des jeux) : la page défile près des bords
+    if(lastY < 90) window.scrollBy(0, -8); else if(lastY > innerHeight - 110) window.scrollBy(0, 8);
     raf = requestAnimationFrame(autoScroll);
   };
   // pendant le déplacement, on écoute le document (déplacer la tuile dans le DOM lui fait perdre la capture)
   const onMove = e => {
     if(timer && Math.hypot(e.clientX - sx, e.clientY - sy) > 10) stop();
     if(!drag) return;
-    lastX = e.clientX;
+    lastX = e.clientX; lastY = e.clientY;
     const t = drag;
     t.style.pointerEvents = "none";
     const over = document.elementFromPoint(e.clientX, e.clientY);
@@ -1508,8 +1523,10 @@ function enableTileReorder(rail, key){
     const t = drag; drag = null; cancelAnimationFrame(raf);
     t.classList.remove("lifted"); rail.classList.remove("reordering");
     t._justDragged = true; setTimeout(() => { t._justDragged = false; }, 350);
+    const ids = tiles().map(x => x.dataset.tid);
+    if(onOrder){ onOrder(ids); return; }
     state.tileOrder = state.tileOrder || {};
-    state.tileOrder[key] = tiles().map(x => x.dataset.tid); save();
+    state.tileOrder[key] = ids; save();
   };
   tiles().forEach(t => {
     t.addEventListener("pointerdown", e => {
@@ -1521,7 +1538,7 @@ function enableTileReorder(rail, key){
         timer = null; drag = t;
         t.classList.add("lifted"); rail.classList.add("reordering");
         if(navigator.vibrate) try{ navigator.vibrate(25); }catch(_){}
-        sfx.pop(); lastX = sx; raf = requestAnimationFrame(autoScroll);
+        sfx.pop(); lastX = sx; lastY = sy; raf = requestAnimationFrame(autoScroll);
       }, 450);
     });
     t.addEventListener("click", e => { if(t._justDragged){ e.stopImmediatePropagation(); e.preventDefault(); } }, true);
@@ -1560,7 +1577,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.24.0</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.24.1</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -1813,7 +1830,6 @@ function shelf(){
   state.shelf.forEach(x => { if(x.app && GAMES[x.app]){ x.name = GAMES[x.app].name; delete x.renamed; } });
   return state.shelf;
 }
-const NATIVE_MARK = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm0 3v13h10V5H7zm5 14.2a1 1 0 1 0 0 2 1 1 0 0 0 0-2z"/></svg>`;
 const missingNative = () => Object.keys(GAMES).filter(k => !shelf().some(x => x.app === k));
 SCREENS.pick = (params) => {
   setTitle(T("Quel jeu ?","Which game?"), T("ce soir, on joue à…","tonight we play…"));
@@ -1823,7 +1839,7 @@ SCREENS.pick = (params) => {
   view.innerHTML = `
     <div class="row" style="margin:4px 4px 0;gap:10px"><p class="muted small" style="margin:0">${manage ? T("Ajoute, renomme ou retire des jeux de ta ludothèque.","Add, rename or remove games from your collection.") : T("Touche les jeux qui te tentent ce soir, puis fais tourner la roue.","Tap the games you feel like playing tonight, then spin the wheel.")}</p><span id="tg" style="flex:none"></span></div>
     ${manage ? `<div class="card" style="margin-top:12px"><div class="row" style="gap:8px"><button class="embtn" id="newEm" aria-label="Emoji">🎲</button><input type="text" id="newGame" placeholder="${T("Nom du jeu (ex. Catan)","Game name (e.g. Catan)")}" maxlength="40"><button class="btn" id="addGame" style="flex:none">${T("Ajouter","Add")}</button></div>
-      <p class="muted small" style="margin:10px 0 0"><span class="native inl">${NATIVE_MARK}</span> ${T("= jeu intégré à l'app : il ne se modifie pas, mais tu peux le retirer de la liste.","= built-in game: it can't be edited, but you can remove it from the list.")}</p>
+      <p class="muted small" style="margin:10px 0 0"><span class="natkey"></span> ${T("coin coloré = jeu intégré à l'app : il ne se modifie pas, mais tu peux le retirer de la liste. Appui long sur un jeu pour le déplacer.","coloured corner = built-in game: it can't be edited, but you can remove it from the list. Long-press a game to move it.")}</p>
       ${missingNative().length ? `<button class="btn ghost block" id="restoreNative" style="margin-top:10px">↺ ${T(`Rétablir les jeux de l'app (${missingNative().length})`, `Restore the app's games (${missingNative().length})`)}</button>` : ""}</div>` : ""}
     <div class="wheel ${manage ? "manage" : ""}" id="wheel"></div>
     <div class="result pickres" id="result"></div>
@@ -1834,11 +1850,16 @@ SCREENS.pick = (params) => {
     const allOn = list.length && list.every(x => x.on);
     document.getElementById("tg").innerHTML = manage || !list.length ? "" : `<button class="btn soft" id="toggleAll" style="flex:none;padding:9px 12px">${allOn ? T("Tout décocher","Untick all") : T("Tout cocher","Tick all")}</button>`;
     const ta = document.getElementById("toggleAll"); if(ta) ta.onclick = () => { sfx.tap(); list.forEach(x => x.on = !allOn); save(); draw(); };
-    wheel.innerHTML = list.length ? list.map(x => `<div class="wcell pickcell ${x.on || manage ? "" : "off"}" data-id="${x.id}">
+    wheel.innerHTML = list.length ? list.map(x => `<div class="wcell pickcell ${x.app ? "app" : ""} ${x.on || manage ? "" : "off"}" data-id="${x.id}" data-tid="${x.id}">
         <span class="em">${esc(shelfEmoji(x))}</span><span>${esc(x.name)}</span>
-        ${x.app ? `<span class="native" title="${T("Jeu intégré à l'app","Built-in game")}">${NATIVE_MARK}</span>` : ""}
         ${manage ? `<span class="ed">${x.app ? "" : `<button data-ren="${x.id}" aria-label="${T("Modifier","Edit")}">✎</button>`}<button data-del="${x.id}" aria-label="${T("Retirer","Remove")}">✕</button></span>` : ""}</div>`).join("")
       : `<p class="center muted" style="grid-column:1/-1">${T("Ta liste est vide : ajoute des jeux avec « Gérer la liste ».","Your list is empty: add games with “Manage the game list”.")}</p>`;
+    // appui long + glisser : réorganiser la ludothèque
+    enableTileReorder(wheel, null, ids => {
+      const by = Object.fromEntries(list.map(x => [x.id, x]));
+      list.splice(0, list.length, ...ids.map(id => by[id]).filter(Boolean));
+      save();
+    });
     if(manage){
       wheel.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
         const x = list.find(g => g.id === b.dataset.del);
@@ -2664,15 +2685,23 @@ function showBidTable(items, title, sub){
   const close = () => {
     if(closing) return; closing = true;
     if(reduceMotion){ ov.remove(); bidTable = null; return; }
-    const back = [];
+    const back = [], dur = 380, step = 25, total = dur + (tiles.length - 1) * step;
+    // on reprend la position actuelle des badges (la page a pu défiler) pour atterrir pile dessus
+    const now = items.map(it => { const b = view.querySelector(`.bid[data-id="${it.id}"] .bidval`); return b ? b.getBoundingClientRect() : null; });
     tiles.forEach((el, i) => {
-      const o = { duration:360, delay:(tiles.length - 1 - i) * 25, easing:"cubic-bezier(.4,0,.2,1)", fill:"both" };
-      back.push(el.animate([el._to, el._from], o));
-      back.push(el.querySelector(".btnum").animate([...el._num].reverse(), o));
+      const r = now[i];
+      const from = r ? { left:r.left+"px", top:r.top+"px", width:r.width+"px", height:r.height+"px", borderRadius:"14px" } : el._from;
+      const o = { duration:dur, delay:(tiles.length - 1 - i) * step, easing:"cubic-bezier(.4,0,.2,1)", fill:"both" };
+      // la tuile garde l'ombre et la couleur jusqu'au bout puis s'efface sur le vrai badge, exactement dessous
+      back.push(el.animate([{ ...el._to, opacity:1 }, { opacity:1, offset:.82 }, { ...from, opacity:0, boxShadow:"none" }], o));
+      back.push(el.querySelector(".btnum").animate([el._num[1], { fontSize:"26px", textShadow:"none" }], o));
       back.push(el.querySelector(".btin").animate([{ transform:`rotate(${el._rot ? 180 : 0}deg)` }, { transform:"rotate(0deg)" }], o));
-      el.querySelectorAll(".btname,.btdeal").forEach(n => back.push(n.animate([{ opacity:1 }, { opacity:0 }], { ...o, duration:150 })));
+      // le nom se replie (taille → 0) pour que le chiffre reste centré pendant tout le trajet
+      const nm = el.querySelector(".btname");
+      back.push(nm.animate([{ opacity:1, fontSize:nm.style.fontSize }, { opacity:0, fontSize:"0px", offset:.45 }, { opacity:0, fontSize:"0px" }], o));
+      const dl = el.querySelector(".btdeal"); if(dl) back.push(dl.animate([{ opacity:1 }, { opacity:0 }], { ...o, duration:150 }));
     });
-    back.push(ov.animate([{ backgroundColor:"var(--btbg)" }, { backgroundColor:"rgba(0,0,0,0)" }], { duration:420, fill:"both" }));
+    back.push(ov.animate([{ backgroundColor:"var(--btbg)", backdropFilter:"blur(6px)" }, { backgroundColor:"rgba(0,0,0,0)", backdropFilter:"blur(0px)" }], { duration:total, easing:"cubic-bezier(.4,0,.2,1)", fill:"both" }));
     ov.querySelector(".btmid").animate([{ opacity:1 }, { opacity:0 }], { duration:200, fill:"both" });
     sfx.tap();
     Promise.all(back.map(a => a.finished)).then(() => { ov.remove(); bidTable = null; });
