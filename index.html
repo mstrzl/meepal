@@ -167,7 +167,6 @@
   .wheel.manage .wcell{padding-top:30px}
   .pickres .btn{margin-top:10px}
   .hero h1{font-size:27px;line-height:1.02;font-weight:700;margin:0;max-width:64%;text-shadow:0 2px 0 rgba(100,25,5,.35);letter-spacing:.005em}
-  .hero p{margin:6px 0 0;font-weight:700;opacity:.92;max-width:60%;font-size:14px}
   .hero svg.art{position:absolute;right:-4px;bottom:-14px;width:40%;max-width:160px;height:auto;filter:drop-shadow(0 6px 6px rgba(90,20,5,.35))}
   /* rangées qui défilent à l'horizontale (jeux sur 2 lignes, outils sur 1) */
   .rail{display:grid;grid-auto-flow:column;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;
@@ -400,7 +399,6 @@
   table.hist tr[data-round]{cursor:pointer}
   .pos-t{color:var(--success);font-weight:800}.neg-t{color:var(--error);font-weight:800}
   .histwrap{overflow-x:auto}
-  .switch{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;font-weight:700}
   .rankrow b{font-weight:800}
   .rankrow:first-child .seat{background:var(--secondary);color:var(--on-secondary-container);box-shadow:0 2px 0 var(--secondary-deep)}
   .footer{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;pointer-events:none;z-index:6}
@@ -582,9 +580,6 @@ Object.assign(ICONS, {
   gear:"M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
   palette:"M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z",
   delete:"M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z",
-  sun:"M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM2 13h2a1 1 0 0 0 0-2H2a1 1 0 0 0 0 2zm18 0h2a1 1 0 0 0 0-2h-2a1 1 0 0 0 0 2zM11 2v2a1 1 0 0 0 2 0V2a1 1 0 0 0-2 0zm0 18v2a1 1 0 0 0 2 0v-2a1 1 0 0 0-2 0zM5.99 4.58a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41L5.99 4.58zm12.37 12.37a1 1 0 0 0-1.41 1.41l1.06 1.06a1 1 0 0 0 1.41-1.41l-1.06-1.06zm1.06-10.96a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06zM7.05 18.36a1 1 0 0 0-1.41-1.41l-1.06 1.06a1 1 0 0 0 1.41 1.41l1.06-1.06z",
-  moon:"M12 3a9 9 0 1 0 9 9c0-.46-.04-.92-.1-1.36a5.389 5.389 0 0 1-4.4 2.26 5.403 5.403 0 0 1-3.14-9.8c-.44-.06-.9-.1-1.36-.1z",
-  themeAuto:"M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 17.93V4.07A8 8 0 0 1 13 19.93z",
   group:"M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z",
   chat:"M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z",
   check:"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
@@ -891,10 +886,6 @@ const sfx = (() => {
     tap(){ if(on()) tone(660, .05, "triangle", .05); },
     tick(){ if(!on()) return; tone(1500, .03, "square", .05); noise(.02, 3000, .25); },
     ping(){ if(!on()) return; tone(1318.5, .9, "sine", .22); tone(1975.5, .7, "sine", .1, .06); tone(2637, .5, "sine", .05, .12); },
-    rattle(ms){ if(!on()) return;
-      const n = Math.round(ms/45);
-      for(let i=0;i<n;i++) noise(.03 + Math.random()*.03, 1800 + Math.random()*2500, .35*(1 - i/n*0.6), i*0.045 + Math.random()*0.02);
-    },
     /* impact d'un dé sur la table : clic aigu + résonance du plastique + petit choc sourd */
     impact(strength, pan){ if(!on()) return; const c = ac(); if(!c) return;
       const st = Math.max(0.05, Math.min(1, strength));
@@ -1216,7 +1207,7 @@ const rollValue = faces => 1 + Math.floor(cryptoRand()*faces);
    ============================================================ */
 const SCREENS = {};
 
-const THEMES = { auto:{i:"themeAuto", get l(){ return T("Téléphone","Phone"); }}, light:{i:"sun", get l(){ return T("Clair","Light"); }}, dark:{i:"moon", get l(){ return T("Sombre","Dark"); }} };
+const THEMES = { auto:{ get l(){ return T("Téléphone","Phone"); }}, light:{ get l(){ return T("Clair","Light"); }}, dark:{ get l(){ return T("Sombre","Dark"); }} };
 function soundButton(){
   const home = stack.length && stack[stack.length-1].screen === "home";
   headerExtra.innerHTML = `<button id="sndBtn" aria-label="${T("Son","Sound")}">${icon(state.sound===false?"mute":"vol")}</button>`
@@ -1271,7 +1262,7 @@ SCREENS.settings = () => {
       <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer les parties et les joueurs","Delete games and players")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.20.0</p>`;
+    <p class="foot">Meepal - The board game companion · v2.20.1</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
@@ -1409,7 +1400,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.20.0</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.20.1</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -1433,7 +1424,7 @@ SCREENS.players = () => {
       onDelete: async id => {
         if(await confirmBox(T(`Supprimer <b>${esc(byId(id).name)}</b> ?`, `Delete <b>${esc(byId(id).name)}</b>?`), T("Supprimer","Delete"))){
           state.players = state.players.filter(p=>p.id!==id);
-          Object.values(state.games).forEach(g => { if(g && g.order) g.order = g.order.filter(x=>x!==id); });
+          removeFromGames(id);
           save(); draw();
         }
       },
@@ -1443,6 +1434,41 @@ SCREENS.players = () => {
   addPlayerForm(document.getElementById("addZone"), draw);
   draw();
 };
+
+/* Un joueur supprimé quitte aussi les parties en cours, sans casser leur état :
+   le donneur passe au joueur suivant, et c'est toujours au même joueur de jouer. */
+function removeFromGames(id){
+  Object.entries(state.games).forEach(([gid, g]) => {
+    if(!g || !g.order) return;
+    const G = GAMES[gid], old = g.order, k = old.indexOf(id);
+    if(g.seats) g.seats = g.seats.filter(x => x !== id);
+    if(k < 0) return;
+    const order = g.order = old.filter(x => x !== id), n = order.length;
+    // le même joueur garde la main ; si c'était le joueur supprimé, la main passe au suivant
+    const keepTurn = turn => {
+      const cur = old[turn % old.length], round = Math.floor(turn / old.length);
+      const idx = cur === id ? k % Math.max(1, n) : order.indexOf(cur);
+      return round * Math.max(1, n) + idx;
+    };
+    if(g.started && G){
+      if(G.kind === "bid" && g.rounds && g.rounds.length){
+        const r = g.rounds[g.rounds.length - 1];
+        if(r.dealer === id) r.dealer = order[k % Math.max(1, n)];
+        delete r.bids[id]; if(r.tricks) delete r.tricks[id];
+        if(g.dealerIdx != null) g.dealerIdx = Math.max(0, order.indexOf(r.dealer));
+        if(n < G.min){ g.started = false; g._resume = true; }   // retour à la préparation pour compléter la table
+      } else if(G.kind === "yams" && g.y){
+        g.y.turn = keepTurn(g.y.turn);
+      } else if(G.kind === "darts" && g.d){
+        if(old[g.d.turn % old.length] === id){ g.d.darts = []; g.d.mul = 1; }
+        g.d.turn = keepTurn(g.d.turn);
+        g.d.first = n ? (g.d.first > k ? g.d.first - 1 : g.d.first) % n : 0;
+        if(g.d.winner === id) g.d.winner = null;
+      }
+      if(n === 0){ g.started = false; g._resume = false; }
+    }
+  });
+}
 
 /* bouton « tout cocher / tout décocher » */
 function toggleAllButton(allIds, selected, onDone){
@@ -1455,8 +1481,8 @@ function toggleAllButton(allIds, selected, onDone){
 SCREENS.draw = (params) => {
   setTitle(T("Premier joueur","First player"));
   soundButton();
-  const pool = params.ids || state.players.map(p=>p.id);
-  if(!params.sel) params.sel = new Set(params.ids || []);   // décochés par défaut
+  const pool = state.players.map(p=>p.id);
+  if(!params.sel) params.sel = new Set();   // décochés par défaut
   const selected = params.sel;
   view.innerHTML = `
     <div class="row" style="margin:4px 4px 0;gap:10px"><p class="muted small" style="margin:0">${T("Touche les joueurs présents puis lance le tirage.","Tap the players who are here, then start the draw.")}</p><span id="tg" style="flex:none"></span></div>
@@ -1503,7 +1529,6 @@ SCREENS.draw = (params) => {
         const res = document.getElementById("result"); if(res) res.innerHTML = T(`C'est <b>${esc(byId(ids[w]).name)}</b> qui commence !`, `<b>${esc(byId(ids[w]).name)}</b> goes first!`);
         if(navigator.vibrate) try{ navigator.vibrate(80); }catch(e){}
         spinning = false;
-        if(params.onPick) params.onPick(ids[w]);
         return;
       }
       i++;
@@ -1901,6 +1926,14 @@ function gameSetup(gid){
       const cur = game.rounds[game.rounds.length-1];
       cur.dealer = dealer;
       for(const k in cur.bids) if(!game.order.includes(k)) delete cur.bids[k];
+      if(cur.tricks) for(const k in cur.tricks) if(!game.order.includes(k)) delete cur.tricks[k];
+      // Rikiki : le nombre de joueurs a pu changer → les manches restantes suivent le nouveau maximum
+      if(game.schedule){
+        const k = game.rounds.length - 1, ns = rikikiSchedule(game);
+        game.schedule = game.schedule.slice(0, k).concat(ns.slice(k));
+        if(game.schedule.length <= k) game.schedule.push(Math.min(cur.cards, Math.max(...ns)));
+        cur.cards = game.schedule[k]; clampBids(cur);
+      }
       game.started = true; game._resume = false; save(); render(); return;
     }
     game.dealerIdx = game.order.indexOf(dealer);
@@ -1953,7 +1986,7 @@ function gameRound(gid){
   view.innerHTML = `
     <div class="card" data-k="head">
       <div class="roundhead">
-        <div><div class="big">${T("Manche","Round")} ${ri+1}${totalRounds?`<span class="muted" style="font-size:15px;font-weight:600"> / ${totalRounds}</span>`:""}</div><span class="muted small">${T("Donneur","Dealer")}${COLON()}<b>${esc(byId(r.dealer).name)}</b></span></div>
+        <div><div class="big">${T("Manche","Round")} ${ri+1}${totalRounds?`<span class="muted" style="font-size:15px;font-weight:600"> / ${totalRounds}</span>`:""}</div><span class="muted small">${T("Donneur","Dealer")}${COLON()}<b>${esc((byId(r.dealer) || {name:"?"}).name)}</b></span></div>
         <div class="center">
           <div class="muted small" style="margin-bottom:4px">${T("Cartes / joueur","Cards / player")}</div>
           <div class="stepper"><button id="cMinus" ${r.cards<=1?"disabled":""}>−</button><span class="val">${r.cards}</span><button id="cPlus" ${r.cards>=maxCards?"disabled":""}>+</button></div>
@@ -2069,7 +2102,7 @@ function gameRound(gid){
     f.querySelector("#toCur").onclick = () => { game.viewRound = null; save(); render(); };
   }
 }
-function clampBids(r){ for(const k in r.bids) if(r.bids[k] > r.cards) r.bids[k] = r.cards; }
+function clampBids(r){ for(const k in r.bids) if(r.bids[k] > r.cards) r.bids[k] = r.cards; if(r.tricks) for(const k in r.tricks) if(r.tricks[k] > r.cards) r.tricks[k] = r.cards; }
 
 function historyTable(game, ri, scoring){
   if(game.rounds.length < 1) return "";
