@@ -221,6 +221,32 @@
   .g-flip{--c1:#e0559a;--c2:#b42a6f;--c3:#7d1a4c}
   .g-six{--c1:#9468d8;--c2:#6b3fb5;--c3:#4a2a82}
   .g-darts{--c1:#4b7fb3;--c2:#2f5d8a;--c3:#1d3f63}
+  /* Palmarès, statistiques et graphiques */
+  .btn > svg{width:20px;height:20px;fill:currentColor;vertical-align:-5px;flex:none}
+  table.palm{width:100%;border-collapse:collapse;font-size:14px}
+  table.palm th{font-size:11.5px;color:var(--on-surface-variant);font-weight:800;text-align:right;padding:4px 6px;white-space:nowrap}
+  table.palm td{padding:7px 6px;text-align:right;border-top:1px solid var(--outline-variant);font-variant-numeric:tabular-nums}
+  table.palm th:first-child,table.palm td:first-child{text-align:left;font-weight:800;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sfilter{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;margin:0 -2px;scrollbar-width:none}
+  .sfilter .chip{flex:none;width:auto;padding:0 14px;font-size:14px}
+  .kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .kpi{background:var(--sc-lowest);border-radius:18px;padding:12px 10px;text-align:center;box-shadow:0 0 0 1.5px var(--edge), 0 3px 0 var(--edge)}
+  .kpi b{display:block;font-family:"Fredoka",sans-serif;font-size:26px;line-height:1.1;font-weight:600}
+  .kpi small{color:var(--on-surface-variant);font-weight:700;font-size:12px}
+  .bars{display:grid;gap:10px}
+  .bar{display:grid;grid-template-columns:minmax(70px,32%) 1fr auto;align-items:center;gap:10px;font-size:14px;font-weight:700}
+  .bar .bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar .bt{height:14px;border-radius:4px;background:var(--sc-high);overflow:hidden}
+  .bar .bt i{display:block;height:100%;min-width:3px;border-radius:4px;background:var(--g);transform-origin:left;animation:bargrow .7s var(--ease) both}
+  .bar b{font-variant-numeric:tabular-nums;min-width:34px;text-align:right}
+  @keyframes bargrow{from{transform:scaleX(0)}}
+  @media (prefers-reduced-motion: reduce){.bar .bt i{animation:none}}
+  .hrow{display:flex;align-items:center;gap:10px;padding:10px 2px;border-top:1px solid var(--outline-variant)}
+  .hrow:first-of-type{border-top:0}
+  .hrow .hd{flex:none;width:52px;font-size:12px;font-weight:800;color:var(--on-surface-variant);text-align:center;line-height:1.2}
+  .hrow .hm{flex:1;min-width:0;font-size:14px}
+  .hrow .hm small{display:block;color:var(--on-surface-variant);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hrow .hx{flex:none;border:0;background:transparent;color:var(--on-surface-variant);font-size:16px;width:32px;height:32px;border-radius:50%;cursor:pointer}
   /* Vue « table » des annonces */
   .tablebtn{margin-top:12px}
   .tablebtn svg{width:22px;height:22px;fill:currentColor;vertical-align:-5px}
@@ -616,7 +642,9 @@ window.androidBack = () => { if(window.closeBidTable && closeBidTable()) return 
    (cartes qui s'agrandissent, puces qui apparaissent, couleurs qui glissent). */
 let lastScreenKey = null, footerStale = false;
 const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+let screenPhase = null, lastPhase = null;   // une « phase » qui change (début de partie, nouvelle manche) ramène en haut
 function render(nav){
+  screenPhase = null;
   const top = stack[stack.length-1];
   const key = stack.length + ":" + top.screen;
   const same = key === lastScreenKey && !nav;
@@ -631,13 +659,14 @@ function render(nav){
   document.body.classList.toggle("fit", top.screen === "home");
   SCREENS[top.screen](top.params);
   if(footerStale) closeFooter();
-  if(same){ window.scrollTo(0, sy); if(snap) animateFrom(snap); }
+  if(same && screenPhase !== lastPhase){ window.scrollTo({ top:0, behavior: reduceMotion ? "auto" : "smooth" }); }
+  else if(same){ window.scrollTo(0, sy); if(snap) animateFrom(snap); }
   else {
     window.scrollTo(0,0);
     view.classList.remove("view-in","view-back"); void view.offsetWidth;
     if(nav) view.classList.add(nav === "back" ? "view-back" : "view-in");
   }
-  lastScreenKey = key;
+  lastScreenKey = key; lastPhase = screenPhase;
 }
 
 const ANIM_SEL = ".card,.chip,.bid,.pitem,.sumbar,.pill,.stepper .val,.bidval,.wcell,.tile,h2,.hist tr,.rankrow";
@@ -1258,11 +1287,11 @@ SCREENS.settings = () => {
     </div>
     <div class="card" data-k="data">${ch("delete",T("Remise à zéro","Reset"),"","danger")}
       <p class="muted small" style="margin:0 0 12px">${nGames ? T(`${pl(nGames,"partie","game")} en cours`, `${pl(nGames,"partie","game")} in progress`) : T("Aucune partie en cours","No game in progress")} · ${T(`${pl(np,"joueur","player")} enregistré${np>1?"s":""}`, `${pl(np,"joueur","player")} saved`)}</p>
-      <button class="btn soft block" id="rzGames" style="margin-bottom:10px" ${nGames?"":"disabled"}>${T("Effacer toutes les parties","Delete all games")}</button>
-      <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer les parties et les joueurs","Delete games and players")}</button>
+      <button class="btn soft block" id="rzGames" style="margin-bottom:10px" ${nGames?"":"disabled"}>${T("Effacer les parties en cours","Delete games in progress")}</button>
+      <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer parties, joueurs et historique","Delete games, players and history")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.20.1</p>`;
+    <p class="foot">Meepal - The board game companion · v2.21.0</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
@@ -1277,13 +1306,13 @@ SCREENS.settings = () => {
     toast(state.keepOn ? T("L'écran restera allumé","The screen will stay on") : T("L'écran pourra se mettre en veille","The screen may go to sleep"));
   };
   document.getElementById("rzGames").onclick = async () => {
-    if(await confirmBox(T("Effacer <b>toutes les parties</b> (scores et annonces) ? Les joueurs restent enregistrés.","Delete <b>all games</b> (scores and bids)? Players are kept."), T("Effacer","Delete"))){
+    if(await confirmBox(T("Effacer <b>les parties en cours</b> (scores et annonces) ? Les joueurs et l'historique restent enregistrés.","Delete <b>games in progress</b> (scores and bids)? Players and history are kept."), T("Effacer","Delete"))){
       state.games = {}; save(); sfx.pop(); toast(T("Parties effacées","Games deleted")); render();
     }
   };
   document.getElementById("rzAll").onclick = async () => {
-    if(await confirmBox(T("Effacer <b>toutes les parties et tous les joueurs</b> ? Cette action est définitive.","Delete <b>all games and all players</b>? This cannot be undone."), T("Tout effacer","Delete all"))){
-      state.games = {}; state.players = []; save(); sfx.pop(); toast(T("Tout a été remis à zéro","Everything was reset")); render();
+    if(await confirmBox(T("Effacer <b>toutes les parties, tous les joueurs et l'historique</b> ? Cette action est définitive.","Delete <b>all games, all players and the history</b>? This cannot be undone."), T("Tout effacer","Delete all"))){
+      state.games = {}; state.players = []; state.history = []; save(); sfx.pop(); toast(T("Tout a été remis à zéro","Everything was reset")); render();
     }
   };
 };
@@ -1302,6 +1331,7 @@ const ART = {
   soon:`<svg viewBox="0 0 100 100"><rect x="20" y="20" width="60" height="60" rx="16" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="10 8" opacity=".7"/><text x="50" y="64" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="40" fill="currentColor" opacity=".8">?</text></svg>`,
   timer:`<svg viewBox="0 0 48 48"><path d="M14 6h20M14 42h20M16 6c0 10 16 12 16 18S16 32 16 42M32 6c0 10-16 12-16 18s16 8 16 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".7"/><path d="M19 38c2-4 8-4 10 0z" fill="#f2b13e"/></svg>`,
   wheel:`<svg viewBox="0 0 48 48"><g transform="translate(24 25)">${["#e0532c","#f2b13e","#2b8a7e","#4a5bd6","#c2307a","#ee7a1c"].map((c,i)=>`<path d="M0 0L${(19*Math.cos(i*Math.PI/3)).toFixed(2)} ${(19*Math.sin(i*Math.PI/3)).toFixed(2)}A19 19 0 0 1 ${(19*Math.cos((i+1)*Math.PI/3)).toFixed(2)} ${(19*Math.sin((i+1)*Math.PI/3)).toFixed(2)}z" fill="${c}"/>`).join("")}<circle r="19" fill="none" stroke="#3a2418" stroke-width="2.5"/><circle r="4.5" fill="#fffaf0" stroke="#3a2418" stroke-width="2"/></g><path d="M24 2l-5 7h10z" fill="#3a2418"/></svg>`,
+  stats:`<svg viewBox="0 0 48 48"><path d="M6 42h36" stroke="#3a2418" stroke-width="2.5" stroke-linecap="round"/><rect x="9" y="24" width="8" height="16" rx="2.5" fill="#2b8a7e"/><rect x="20" y="12" width="8" height="28" rx="2.5" fill="#e0532c"/><rect x="31" y="19" width="8" height="21" rx="2.5" fill="#f2b13e"/></svg>`,
   spin:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>`,
   draw:`<svg viewBox="0 0 48 48"><path d="M10 14l6 6 8-10 8 10 6-6-3 14H13z" fill="#f2b13e" stroke="#b07a12" stroke-width="2" stroke-linejoin="round"/><circle cx="24" cy="31" r="5" fill="#e0532c"/><path d="M14 46c0-7 4-11 10-11s10 4 10 11z" fill="#e0532c"/></svg>`,
   dice:`<svg viewBox="0 0 48 48"><g transform="rotate(-10 24 24)"><rect x="7" y="7" width="34" height="34" rx="9" fill="#fffaf0" stroke="#3a2418" stroke-width="2.5"/><g fill="#e0532c"><circle cx="16" cy="16" r="3.4"/><circle cx="24" cy="24" r="3.4"/><circle cx="32" cy="32" r="3.4"/></g></g></svg>`,
@@ -1387,6 +1417,7 @@ SCREENS.home = () => {
   const TOOLS = {
     draw:    { go:"draw",    html:`${ART.draw}<span>${T("Premier joueur","First player")}</span><small>${T("au hasard","at random")}</small>` },
     dice:    { go:"dice",    html:`${ART.dice}<span>${T("Lancer des dés","Roll dice")}</span><small>${T("de 1 à 12","1 to 12")}</small>` },
+    stats:   { go:"stats",   html:`${ART.stats}<span>${T("Statistiques","Statistics")}</span><small>${T("historique","history")}</small>` },
     pick:    { go:"pick",    html:`${ART.wheel}<span>${T("Quel jeu ?","Which game?")}</span><small>${T("roue des jeux","game wheel")}</small>` },
     players: { go:"players", html:`${ART.players}<span>${T("Joueurs","Players")}</span><small>${T(`${np} enregistré${np>1?"s":""}`, `${np} saved`)}</small>` },
   };
@@ -1400,7 +1431,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.20.1</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.21.0</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -1469,6 +1500,55 @@ function removeFromGames(id){
     }
   });
 }
+
+/* ============================================================
+   HISTORIQUE des parties terminées : state.history = [{k, g, t, ids, names, sc, w}]
+   k = clé de la partie (on remplace l'entrée si la fin est recalculée, on la retire si on annule),
+   sc = score par joueur (null pour les jeux sans score), w = gagnants.
+   ============================================================ */
+function newGameId(game){ game.gameId = uid(); }
+const histKey = (gid, game) => gid + ":" + (game.gameId || (game.gameId = uid()));
+function recordGame(gid, game, sc, winners){
+  const h = state.history = state.history || [], k = histKey(gid, game);
+  const names = {}; game.order.forEach(id => names[id] = (byId(id) || {}).name || "?");
+  const old = h.find(e => e.k === k);
+  const e = { k, g:gid, t: old ? old.t : Date.now(), ids:[...game.order], names, sc, w:[...winners] };
+  if(old) h[h.indexOf(old)] = e; else h.push(e);
+}
+function unrecordGame(gid, game){
+  if(!state.history || !game.gameId) return;
+  const k = gid + ":" + game.gameId;
+  state.history = state.history.filter(e => e.k !== k);
+}
+const isLowGame = gid => !!(GAMES[gid] && GAMES[gid].low);
+/* statistiques par joueur sur une liste d'entrées */
+function playerStats(entries){
+  const P = {};
+  entries.forEach(e => e.ids.forEach(id => {
+    const p = P[id] = P[id] || { id, name:e.names[id], played:0, wins:0, scores:[] };
+    p.name = (byId(id) || {}).name || p.name || e.names[id];
+    p.played++; if(e.w.includes(id)) p.wins++;
+    if(e.sc && e.sc[id] != null) p.scores.push(+e.sc[id]);
+  }));
+  return Object.values(P).map(p => Object.assign(p, {
+    rate: p.played ? p.wins / p.played : 0,
+    avg: p.scores.length ? p.scores.reduce((a,b)=>a+b,0) / p.scores.length : null,
+  })).sort((a,b) => b.wins - a.wins || b.rate - a.rate || a.name.localeCompare(b.name));
+}
+const fmtNum = v => v == null ? "–" : (Math.round(v * 10) / 10).toLocaleString(LANG === "en" ? "en" : "fr");
+/* petit tableau récapitulatif d'un jeu (écran de préparation et fin de partie) */
+function palmaresCard(gid){
+  const entries = (state.history || []).filter(e => e.g === gid);
+  if(!entries.length) return "";
+  const low = isLowGame(gid), scored = entries.some(e => e.sc), darts = gid === "darts";
+  const st = playerStats(entries);
+  const best = p => !p.scores.length ? null : low ? Math.min(...p.scores) : Math.max(...p.scores);
+  return `<div class="card" data-k="palm">${ch("trophy", T("Palmarès","Hall of fame"), pl(entries.length, darts ? "manche" : "partie", darts ? "leg" : "game"), "mustard")}
+    <div class="histwrap"><table class="palm"><tr><th>${T("Joueur","Player")}</th><th>${T("Parties","Played")}</th><th>${T("Victoires","Wins")}</th>${scored ? `<th>${darts ? T("Meilleure moy.","Best avg") : T("Record","Best")}</th><th>${darts ? T("Moy. 3 fl.","3-dart avg") : T("Moyenne","Average")}</th>` : `<th>%</th>`}</tr>
+    ${st.map(p => `<tr><td>${esc(p.name)}</td><td>${p.played}</td><td><b>${p.wins}</b></td>${scored ? `<td>${fmtNum(best(p))}</td><td>${fmtNum(p.avg)}</td>` : `<td>${Math.round(p.rate*100)}</td>`}</tr>`).join("")}</table></div>
+    <button class="btn ghost block" data-stats="${gid}" style="margin-top:10px">${T("Historique et statistiques","History and statistics")} ${icon("chev")}</button></div>`;
+}
+function bindPalmares(){ view.querySelectorAll("[data-stats]").forEach(b => b.onclick = () => go("stats", { g:b.dataset.stats })); }
 
 /* bouton « tout cocher / tout décocher » */
 function toggleAllButton(allIds, selected, onDone){
@@ -1642,6 +1722,66 @@ SCREENS.pick = (params) => {
   f.querySelector("#spin").onclick = spin;
 };
 
+/* ---------- Statistiques : historique, classement et graphiques ---------- */
+function barChart(rows){
+  const max = Math.max(1, ...rows.map(r => r.value || 0));
+  return `<div class="bars" role="list">${rows.map(r => `<div class="bar" role="listitem" title="${esc(r.label)} : ${esc(r.text)}">
+    <span class="bl">${esc(r.label)}</span><span class="bt"><i style="width:${Math.max(0, (r.value || 0) / max * 100)}%"></i></span><b>${esc(r.text)}</b></div>`).join("")}</div>`;
+}
+SCREENS.stats = (params) => {
+  setTitle(T("Statistiques","Statistics"), T("historique des parties","game history"));
+  soundButton();
+  const all = state.history || [];
+  const g = params.g && GAMES[params.g] ? params.g : "";
+  const gamesPlayed = Object.keys(GAMES).filter(k => all.some(e => e.g === k));
+  const entries = all.filter(e => !g || e.g === g);
+  if(!all.length){
+    view.innerHTML = `<div class="card center"><div style="font-size:40px">📊</div><p style="font-weight:800;margin:6px 0">${T("Aucune partie terminée pour l'instant.","No finished games yet.")}</p>
+      <p class="muted small">${T("Les parties terminées de Rikiki, Yahtzee, Fléchettes, Flip 7 et 6 qui prend sont enregistrées ici automatiquement. Pour Pili Pili, touche « Fin de partie : noter le gagnant ».","Finished games of Oh Hell, Yahtzee, Darts, Flip 7 and Take 5 are saved here automatically. For Pili Pili, tap “Game over: record the winner”.")}</p></div>`;
+    return;
+  }
+  const st = playerStats(entries), low = isLowGame(g), darts = g === "darts";
+  const scored = g && entries.some(e => e.sc);
+  const fav = gamesPlayed.map(k => [k, all.filter(e => e.g === k).length]).sort((a,b) => b[1]-a[1])[0];
+  const best = !scored ? null : st.filter(p => p.scores.length).map(p => [p, low ? Math.min(...p.scores) : Math.max(...p.scores)]).sort((a,b) => low ? a[1]-b[1] : b[1]-a[1])[0];
+  const date = t => new Date(t).toLocaleDateString(LANG === "en" ? "en-GB" : "fr-BE", { day:"numeric", month:"short" });
+  const winTxt = e => e.w.map(id => esc(e.names[id] || "?")).join(", ");
+  const scTxt = e => e.sc ? e.ids.filter(id => e.sc[id] != null).sort((a,b) => isLowGame(e.g) ? e.sc[a]-e.sc[b] : e.sc[b]-e.sc[a]).map(id => `${esc(e.names[id] || "?")} ${fmtNum(e.sc[id])}`).join(" · ") : T("sans score","no score");
+  view.innerHTML = `
+    <div class="sfilter">${[["", T("Tous les jeux","All games")], ...gamesPlayed.map(k => [k, GAMES[k].icon + " " + GAMES[k].name])].map(([k,l]) => `<button class="chip ${k===g?"sel":""}" data-fg="${k}">${l}</button>`).join("")}</div>
+    <div class="kpis">
+      <div class="kpi"><b>${entries.length}</b><small>${darts ? T("manches","legs") : T("parties","games")}</small></div>
+      <div class="kpi"><b>${st.length}</b><small>${T("joueurs","players")}</small></div>
+      ${g ? `<div class="kpi"><b>${best ? fmtNum(best[1]) : "–"}</b><small>${best ? esc(best[0].name) : T("record","best")}</small></div>`
+          : `<div class="kpi"><b>${fav ? GAMES[fav[0]].icon : "–"}</b><small>${fav ? T("le plus joué","most played") : ""}</small></div>`}
+    </div>
+    <div class="card" data-k="swins">${ch("trophy", T("Victoires","Wins"), "", "mustard")}
+      ${barChart(st.slice(0, 10).map(p => ({ label:p.name, value:p.wins, text:`${p.wins} / ${p.played}` })))}</div>
+    ${!g ? `<div class="card" data-k="sgames">${ch("cards", T("Parties par jeu","Games per game"), "", "teal")}
+      ${barChart(gamesPlayed.map(k => ({ label:GAMES[k].name, value:all.filter(e => e.g === k).length, text:String(all.filter(e => e.g === k).length) })).sort((a,b) => b.value - a.value))}</div>` : ""}
+    ${scored ? `<div class="card" data-k="savg">${ch("tune", darts ? T("Moyenne par volée de 3 fléchettes","Average per 3 darts") : T("Score moyen","Average score"), low ? T("moins = mieux","lower is better") : "", "teal")}
+      ${barChart(st.filter(p => p.avg != null).sort((a,b) => low ? a.avg-b.avg : b.avg-a.avg).slice(0, 10).map(p => ({ label:p.name, value:p.avg, text:fmtNum(p.avg) })))}</div>` : ""}
+    ${g ? palmaresCard(g).replace(/<button class="btn ghost block" data-stats[\s\S]*?<\/button>/, "") : ""}
+    <div class="card" data-k="shist">${ch("history", T("Historique","History"), pl(entries.length, darts ? "manche" : "partie", darts ? "leg" : "game"), "plain")}
+      ${[...entries].reverse().slice(0, 60).map(e => `<div class="hrow"><span class="hd">${date(e.t)}</span>
+        <span class="hm">${g ? "" : `${GAMES[e.g] ? GAMES[e.g].icon : ""} `}🏆 <b>${winTxt(e)}</b>${g ? "" : ` <span class="muted small">· ${GAMES[e.g] ? esc(GAMES[e.g].name) : ""}</span>`}<small>${scTxt(e)}</small></span>
+        <button class="hx" data-hdel="${esc(e.k)}" aria-label="${T("Supprimer","Delete")}">✕</button></div>`).join("")}
+      <button class="btn ghost block" id="clearHist" style="margin-top:10px">${g ? T("Effacer l'historique de ce jeu","Clear this game's history") : T("Effacer tout l'historique","Clear all history")}</button>
+    </div>`;
+  view.querySelectorAll("[data-fg]").forEach(b => b.onclick = () => { sfx.tap(); go("stats", { g:b.dataset.fg }, true); });
+  view.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => {
+    if(await confirmBox(T("Retirer cette partie de l'historique ?","Remove this game from the history?"), T("Retirer","Remove"))){
+      state.history = all.filter(e => e.k !== b.dataset.hdel); save(); render();
+    }
+  });
+  document.getElementById("clearHist").onclick = async () => {
+    if(await confirmBox(g ? T(`Effacer l'historique de <b>${esc(GAMES[g].name)}</b> ?`, `Clear the history of <b>${esc(GAMES[g].name)}</b>?`) : T("Effacer <b>tout l'historique</b> ?","Clear <b>all history</b>?"), T("Effacer","Clear"))){
+      state.history = g ? all.filter(e => e.g !== g) : []; save(); render();
+    }
+  };
+  const sel = view.querySelector(".sfilter .sel"); if(sel) sel.scrollIntoView({ inline:"center", block:"nearest" });
+};
+
 /* ---------- Lancer de dés ---------- */
 SCREENS.dice = () => {
   setTitle(T("Lancer des dés","Roll dice"));
@@ -1727,6 +1867,9 @@ function getGame(gid){
 SCREENS.game = ({g:gid}) => {
   const G = GAMES[gid], game = getGame(gid);
   setTitle(G.name);
+  screenPhase = !game.started ? "setup" : [game.gameId,
+    G.kind === "bid" ? (game.viewRound ?? game.rounds.length) : G.kind === "flip" ? game.f.rounds.length + ":" + !!game.f.over :
+    G.kind === "darts" ? !!game.d.winner : G.kind === "yams" ? game.order.every(id => YCATS.every(c => game.y.scores[id][c.k] != null)) : ""].join("|");
   if(!game.started) return gameSetup(gid);
   if(G.kind === "yams") return yamsPlay(gid);
   if(G.kind === "flip") return flipPlay(gid);
@@ -1796,7 +1939,9 @@ function gameSetup(gid){
     </div>` : ""}
     ${G.schedule && !resuming ? `<div class="card" id="rikOpts"></div>` : ""}
     ${G.kind === "flip" ? `<div class="card" id="flipOpts"></div>` : ""}
-    ${G.kind === "darts" ? `<div class="card" id="dartOpts"></div>` : ""}`;
+    ${G.kind === "darts" ? `<div class="card" id="dartOpts"></div>` : ""}
+    ${palmaresCard(gid)}`;
+  bindPalmares();
   let dealer = game.order[game.dealerIdx] || game.order[0];
   let spinning = false;
 
@@ -1919,6 +2064,7 @@ function gameSetup(gid){
     if(n < G.min){ toast(T(`Coche au moins ${G.min} joueur${G.min>1?"s":""}`, `Tick at least ${G.min} player${G.min>1?"s":""}`)); return; }
     if(n > G.max){ toast(T(`${G.max} joueurs maximum`, `${G.max} players maximum`)); return; }
     sfx.pop();
+    if(!resuming) newGameId(game);
     if(G.kind === "yams"){ yamsStart(game); save(); render(); return; }
     if(G.kind === "flip"){ game.started = true; game.f = { rounds:[], cur:{} }; save(); render(); return; }
     if(G.kind === "darts"){ game.started = true; dartsNewLeg(game, 0); save(); render(); return; }
@@ -2032,12 +2178,14 @@ function gameRound(gid){
     </div>
     <div class="card" data-k="rank">${ch("trophy",T("Classement","Standings"),"","mustard")}${[...game.order].sort((a,b)=>totals[b]-totals[a]).map((id,k)=>`<div class="row rankrow" data-id="${id}" style="padding:6px 2px"><span class="seat" style="flex:none">${k+1}</span><b>${esc(byId(id).name)}</b><b style="flex:none;font-size:18px">${totals[id]}</b></div>`).join("")}</div>` : ""}
 
-    ${scoring ? `<div class="card" data-k="hist">${ch("history", T("Historique","History"), "", "plain")}<div class="histwrap">${historyTable(game, ri, scoring)}</div></div>` : ""}`;
+    ${scoring ? `<div class="card" data-k="hist">${ch("history", T("Historique","History"), "", "plain")}<div class="histwrap">${historyTable(game, ri, scoring)}</div></div>` : ""}
+    ${!scoring ? `<button class="btn ghost block" id="endWin" style="margin-top:4px">🏆 ${T("Fin de partie : noter le gagnant","Game over: record the winner")}</button>` : ""}`;
 
   document.getElementById("cMinus").onclick = () => { r.cards--; clampBids(r); save(); render(); };
   document.getElementById("cPlus").onclick = () => { r.cards++; save(); render(); };
   if(!G.score) r.sumRule = true; // Pili Pili : la contrainte fait partie des règles
   const sr = document.getElementById("sumRule"); if(sr) sr.onchange = e => { r.sumRule = e.target.checked; save(); render(); };
+  const ew = document.getElementById("endWin"); if(ew) ew.onclick = () => pickWinners(gid, game);
   view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { sfx.tap(); r.trump = r.trump === b.dataset.t ? null : b.dataset.t; save(); render(); });
   // Pili Pili : vue « table » des annonces (bouton ou glissement vers la gauche)
   if(!G.score){
@@ -2079,6 +2227,8 @@ function gameRound(gid){
       const winners = game.order.filter(id => totals[id] === top).map(id => esc(byId(id).name));
       const msg = winners.length > 1 ? T(`Égalité : ${winners.join(" et ")} avec ${top} points`, `Tie: ${winners.join(" and ")} with ${top} points`) : T(`${winners[0]} gagne avec ${top} points`, `${winners[0]} wins with ${top} points`);
       view.insertAdjacentHTML("afterbegin", `<div class="card center"><div style="font-size:40px">🏆</div><div style="font-size:21px;font-weight:800">${msg}</div></div>`);
+      recordGame(gid, game, Object.fromEntries(game.order.map(id => [id, totals[id]])), game.order.filter(id => totals[id] === top)); save();
+      view.insertAdjacentHTML("beforeend", palmaresCard(gid)); bindPalmares();
     }
     const f = footer(`<button class="btn ghost" id="endBtn">${T("Partie terminée · nouvelle partie","Game over · new game")}</button>`);
     f.querySelector("#endBtn").onclick = async () => {
@@ -2129,6 +2279,27 @@ function historyTable(game, ri, scoring){
     <p class="muted small" style="margin:8px 0 0">${T("En rouge : le donneur. Touche une ligne pour la revoir ou la corriger.","In red: the dealer. Tap a row to review or correct it.")}</p>`;
 }
 
+/* jeux sans score (Pili Pili) : on note le ou les gagnants, puis la partie se termine */
+function pickWinners(gid, game){
+  const sel = new Set();
+  const draw = () => {
+    document.getElementById("dlgBody").innerHTML = `
+      <p style="margin:0 0 4px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${T("Qui a gagné ?","Who won?")}</p>
+      <p class="muted small" style="margin:0 0 12px">${T("Touche le gagnant (plusieurs en cas d'égalité). La partie sera enregistrée dans l'historique.","Tap the winner (several for a tie). The game will be saved to the history.")}</p>
+      <div class="chiprow" style="margin-bottom:16px">${game.order.map(id => `<button class="chip wide ${sel.has(id)?"sel":""}" data-w="${id}">${esc(byId(id).name)}</button>`).join("")}</div>
+      <div class="row"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1" ${sel.size?"":"disabled"}>${T("Enregistrer","Save")}</button></div>`;
+    dlg.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { sfx.tap(); sel.has(b.dataset.w) ? sel.delete(b.dataset.w) : sel.add(b.dataset.w); draw(); });
+    dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
+    dlg.querySelector('[data-r="1"]').onclick = () => {
+      dlg.close();
+      recordGame(gid, game, null, game.order.filter(id => sel.has(id)));
+      game.rounds = []; game.started = false; game.viewRound = null; save(); sfx.ping();
+      toast(T("Victoire enregistrée !","Win saved!")); render();
+    };
+  };
+  draw(); dlg.showModal();
+}
+
 function gameMenu(gid){
   const game = getGame(gid), G = GAMES[gid];
   const canUndo = G.kind === "darts" ? !!(game.d && (game.d.log.length || game.d.darts.length)) : G.kind === "yams" ? (game.y && game.y.log.length > 0) : G.kind === "flip" ? (game.f && game.f.rounds.length > 0) : game.rounds.length >= 2;
@@ -2147,10 +2318,10 @@ function gameMenu(gid){
       game.dealerIdx = Math.max(0, game.order.indexOf(cur.dealer));
       game._resume = true; save(); render();
     } else if(m === "undo"){
-      if(G.kind === "yams"){ yamsUndo(game); save(); render(); return; }
-      if(G.kind === "darts"){ dartsUndo(game); save(); render(); return; }
-      if(G.kind === "flip"){ if(await confirmBox(T("Annuler la dernière manche validée ?","Undo the last confirmed round?"), T("Annuler","Undo"))){ game.f.cur = game.f.rounds.pop(); game.f.over = false; save(); render(); } return; }
-      if(await confirmBox(T("Supprimer la dernière manche ?","Delete the last round?"), T("Supprimer","Delete"))){ game.rounds.pop(); game.viewRound=null; save(); render(); }
+      if(G.kind === "yams"){ yamsUndo(game); unrecordGame(gid, game); save(); render(); return; }
+      if(G.kind === "darts"){ if(game.d.winner) unrecordGame(gid, game); dartsUndo(game); save(); render(); return; }
+      if(G.kind === "flip"){ if(await confirmBox(T("Annuler la dernière manche validée ?","Undo the last confirmed round?"), T("Annuler","Undo"))){ game.f.cur = game.f.rounds.pop(); game.f.over = false; unrecordGame(gid, game); save(); render(); } return; }
+      if(await confirmBox(T("Supprimer la dernière manche ?","Delete the last round?"), T("Supprimer","Delete"))){ game.rounds.pop(); game.viewRound=null; unrecordGame(gid, game); save(); render(); }
     } else if(m === "new"){
       if(await confirmBox(T("Commencer une nouvelle partie ? La partie actuelle sera effacée.","Start a new game? The current game will be deleted."), T("Nouvelle partie","New game"))){
         game.rounds = []; game.started = false; game.viewRound = null; game._resume = false; game.y = null; game.f = null; game.d = null; save(); render();
@@ -2246,6 +2417,7 @@ function dartsNewLeg(game, firstIdx){
   const o = game.dopts = Object.assign({ start:501, dout:true }, game.dopts || {});
   const legs = (game.d && game.d.legs) || {};
   game.order.forEach(id => { if(legs[id] == null) legs[id] = 0; });
+  newGameId(game);   // chaque manche de fléchettes compte comme une partie dans l'historique
   game.d = { rem:{}, turn:firstIdx || 0, first:firstIdx || 0, darts:[], log:[], legs, winner:null, thrown:{}, scored:{} };
   game.order.forEach(id => { game.d.rem[id] = o.start; game.d.thrown[id] = 0; game.d.scored[id] = 0; });
 }
@@ -2299,8 +2471,10 @@ function dartsPlay(gid){
       <b style="flex:none;font-size:22px;min-width:52px;text-align:right;font-family:Fredoka,sans-serif">${id===pid&&!D.winner?left<0?before:left:D.rem[id]}</b></div>`).join("")}</div>`;
 
   if(D.winner){
+    recordGame(gid, game, Object.fromEntries(game.order.map(id => [id, D.thrown[id] ? +(D.scored[id] / D.thrown[id] * 3).toFixed(1) : null])), [D.winner]); save();
     view.innerHTML = `<div class="card center"><div style="font-size:40px">🎯</div><div style="font-size:21px;font-weight:800">${T(`${esc(byId(D.winner).name)} gagne la manche !`, `${esc(byId(D.winner).name)} wins the leg!`)}</div>
-      <p class="muted">${T(`Moyenne : ${avg(D.winner)} points par volée`, `Average: ${avg(D.winner)} points per visit`)}</p></div>${board}`;
+      <p class="muted">${T(`Moyenne : ${avg(D.winner)} points par volée`, `Average: ${avg(D.winner)} points per visit`)}</p></div>${board}${palmaresCard(gid)}`;
+    bindPalmares();
     const f = footer(`<button class="btn" id="again">${T("Manche suivante","Next leg")}</button>`);
     f.querySelector("#again").onclick = () => { dartsNewLeg(game, (D.first + 1) % n); save(); sfx.pop(); render(); };
     return;
@@ -2384,9 +2558,11 @@ function flipPlay(gid){
 
   if(F.over){
     const top = tot[rank[0]], winners = rank.filter(id => tot[id] === top).map(id => esc(byId(id).name));
-    view.innerHTML = `<div class="card center"><div style="font-size:40px">🏆</div><div style="font-size:21px;font-weight:800">${winners.length>1?T(`Égalité : ${winners.join(" et ")}`, `Tie: ${winners.join(" and ")}`):T(`${winners[0]} gagne`, `${winners[0]} wins`)} ${T("avec","with")} ${top} ${G.unit}</div></div>${rankCard}${hist}`;
+    recordGame(gid, game, Object.fromEntries(game.order.map(id => [id, tot[id]])), rank.filter(id => tot[id] === top)); save();
+    view.innerHTML = `<div class="card center"><div style="font-size:40px">🏆</div><div style="font-size:21px;font-weight:800">${winners.length>1?T(`Égalité : ${winners.join(" et ")}`, `Tie: ${winners.join(" and ")}`):T(`${winners[0]} gagne`, `${winners[0]} wins`)} ${T("avec","with")} ${top} ${G.unit}</div></div>${rankCard}${palmaresCard(gid)}${hist}`;
+    bindPalmares();
     const f = footer(`<button class="btn" id="again">${T("Nouvelle partie","New game")}</button>`);
-    f.querySelector("#again").onclick = () => { game.f = { rounds:[], cur:{} }; save(); render(); };
+    f.querySelector("#again").onclick = () => { game.f = { rounds:[], cur:{} }; newGameId(game); save(); render(); };
     return;
   }
 
@@ -2477,7 +2653,7 @@ function yTotals(sc){
   return { up, bonus, low, yb, total: up + bonus + low + yb };
 }
 function yamsStart(game){
-  game.started = true;
+  game.started = true; newGameId(game);
   game.y = { scores:{}, turn:0, dice:[1,2,3,4,5], held:[false,false,false,false,false], rolls:0, log:[], manual:false };
   game.order.forEach(id => game.y.scores[id] = {});
 }
@@ -2546,6 +2722,9 @@ function yamsPlay(gid){
       <div class="big" style="font-size:22px;font-weight:800">${T(`${esc(byId(rank[0]).name)} gagne avec ${tot(rank[0]).total} points`, `${esc(byId(rank[0]).name)} wins with ${tot(rank[0]).total} points`)}</div>
       <p class="muted">${rank.slice(1).map((id,i)=>`${i+2}. ${esc(byId(id).name)} · ${tot(id).total}`).join("<br>")}</p></div>
       <div class="card histwrap">${sheet}</div>`;
+    const topY = tot(rank[0]).total;
+    recordGame(gid, game, Object.fromEntries(game.order.map(id => [id, tot(id).total])), game.order.filter(id => tot(id).total === topY)); save();
+    view.insertAdjacentHTML("beforeend", palmaresCard(gid)); bindPalmares();
     const f = footer(`<button class="btn" id="again">${T("Nouvelle partie","New game")}</button>`);
     f.querySelector("#again").onclick = () => { yamsStart(game); save(); render(); };
     return;
