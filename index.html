@@ -259,7 +259,7 @@
   .bttile.dealer{background:#f2b33d}
   .bttile.dealer .btin{color:#4a2c06}
   .btin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff}
-  .btname{font-family:"Fredoka",sans-serif;font-weight:600;font-size:clamp(14px,4.4vw,22px);max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:.95}
+  .btname{font-family:"Fredoka",sans-serif;font-weight:700;font-size:clamp(14px,4.4vw,22px);line-height:1.05;max-width:94%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.18)}
   .btnum{font-family:"Fredoka",sans-serif;font-weight:700;line-height:.95;font-size:26px;text-shadow:0 4px 0 rgba(0,0,0,.18)}
   .btdeal{position:absolute;bottom:10px;font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;opacity:.75}
   .btmid{position:absolute;left:0;right:0;top:12px;height:60px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center}
@@ -1413,7 +1413,7 @@ SCREENS.settings = () => {
       <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer parties, joueurs et historique","Delete games, players and history")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.23.1</p>`;
+    <p class="foot">Meepal - The board game companion · v2.23.2</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
@@ -1557,7 +1557,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.23.1</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.23.2</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -2606,6 +2606,11 @@ function tableLayout(n, W, H){
     return { idx:i, x:lone ? pad : pad + (i % cols) * (w + gap), y:pad + mid + Math.floor(i / cols) * (h + gap), w:lone ? W - pad * 2 : w, h, flip:false };
   });
 }
+// nom du joueur aussi grand que possible : lisible de loin, sur une ligne
+function nameSize(name, l){
+  const len = Math.max(3, [...name].length);
+  return Math.round(Math.max(18, Math.min(l.h * .2, l.w * .9 / (len * .56), 52)));
+}
 function showBidTable(items, title, sub){
   if(bidTable) return;
   const W = innerWidth, H = innerHeight, L = tableLayout(items.length, W, H);
@@ -2617,10 +2622,10 @@ function showBidTable(items, title, sub){
   const tiles = items.map((it, i) => {
     const l = L[i], src = srcs[i] || { left:W/2-23, top:H/2-23, width:46, height:46 };
     const el = document.createElement("div"); el.className = "bttile" + (it.dealer ? " dealer" : "");
-    el.innerHTML = `<div class="btin" style="transform:rotate(${l.flip ? 180 : 0}deg)"><span class="btname">${esc(it.name)}</span><span class="btnum">${it.v}</span>${it.dealer ? `<span class="btdeal">${T("donneur","dealer")}</span>` : ""}</div>`;
+    el.innerHTML = `<div class="btin" style="transform:rotate(${l.flip ? 180 : 0}deg)"><span class="btname" style="font-size:${nameSize(it.name, l)}px">${esc(it.name)}</span><span class="btnum">${it.v}</span>${it.dealer ? `<span class="btdeal">${T("donneur","dealer")}</span>` : ""}</div>`;
     Object.assign(el.style, { left:l.x+"px", top:l.y+"px", width:l.w+"px", height:l.h+"px" });
     ov.appendChild(el);
-    const big = Math.min(l.h * .62, l.w * .62);
+    const big = Math.min(l.h * .52, l.w * .58);
     el._from = { left:src.left+"px", top:src.top+"px", width:src.width+"px", height:src.height+"px", borderRadius:"14px" };
     el._to = { left:l.x+"px", top:l.y+"px", width:l.w+"px", height:l.h+"px", borderRadius:"30px" };
     el._num = [{ fontSize:"26px" }, { fontSize:big+"px" }];
