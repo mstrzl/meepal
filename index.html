@@ -621,6 +621,11 @@
   [data-ui=tactile] .opt + .opt,[data-ui=tactile] .subh{border-top-color:var(--outline-variant)}
   #uiBtn{font-family:"Fredoka",sans-serif;font-weight:700;font-size:13px;letter-spacing:.02em}
   #uiBtn span{display:grid;place-items:center;width:34px;height:26px;border-radius:9px;box-shadow:inset 0 0 0 1.5px currentColor}
+  .embtn{flex:none !important;width:52px;height:52px;border:0;border-radius:16px;font-size:26px;cursor:pointer;background:var(--sc-lowest);box-shadow:0 0 0 1.5px var(--edge), 0 3px 0 var(--edge)}
+  [data-ui=tactile] .embtn{background:linear-gradient(180deg,var(--cap-top),var(--cap-bot));box-shadow:inset 0 1px 0 var(--cap-hi), 0 0 0 1px var(--cap-rim), 0 4px 0 var(--cap-side)}
+  .emgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;max-height:46vh;overflow-y:auto;padding:2px}
+  .emgrid button{height:44px;border:0;border-radius:12px;font-size:24px;cursor:pointer;background:var(--sc-high)}
+  .emgrid button.on{box-shadow:0 0 0 2.5px var(--g)}
 </style>
 </head>
 <body>
@@ -1398,7 +1403,7 @@ SCREENS.settings = () => {
       <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer parties, joueurs et historique","Delete games, players and history")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.22.0</p>`;
+    <p class="foot">Meepal - The board game companion · v2.23.0</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
@@ -1542,7 +1547,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.22.0</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.23.0</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -1632,6 +1637,57 @@ function unrecordGame(gid, game){
   state.history = state.history.filter(e => e.k !== k);
 }
 const isLowGame = gid => !!(GAMES[gid] && GAMES[gid].low);
+/* nom et emoji d'un jeu de l'historique : jeu de l'app, ou jeu de la ludothèque (clé « s:<id> ») */
+function gmeta(k){
+  if(GAMES[k]) return { name:GAMES[k].name, icon:GAMES[k].icon };
+  const x = k.startsWith("s:") && (state.shelf || []).find(s => s.id === k.slice(2));
+  if(x) return { name:x.name, icon:x.em || "🎲" };
+  const e = (state.history || []).find(e => e.g === k && e.n);
+  return { name: e ? e.n : "?", icon: e && e.em || "🎲" };
+}
+const shelfEmoji = x => x.app && GAMES[x.app] ? GAMES[x.app].icon : (x.em || "🎲");
+const EMOJIS = ["🎲","♟️","🃏","🀄","🎴","🧩","🎯","🏰","🐉","🧙","🗡️","🛡️","👑","💎","🪙","💰","🚂","🚀","🛸","🌍","🗺️","🏝️","🌋","🌲","🌾","🐑","🐄","🐎","🦊","🐺","🦁","🐸","🐙","🦄","🍕","🍷","🌶️","🍒","🏙️","🏠","⚓","🏴‍☠️","🕵️","🔍","💀","👻","🧟","❤️","⭐","🔥","❄️","⚡","🌈","🎨","🎵","🔢","🔤","🗝️","⏳","🎁"];
+/* choix d'un emoji : grille + champ libre ; cb(emoji) */
+function emojiPicker(cur, cb){
+  document.getElementById("dlgBody").innerHTML = `
+    <p style="margin:0 0 10px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${T("Choisis un emoji","Pick an emoji")}</p>
+    <div class="emgrid">${EMOJIS.map(e => `<button class="${e===cur?"on":""}" data-em="${e}">${e}</button>`).join("")}</div>
+    <div class="row" style="margin-top:12px"><input type="text" id="emIn" maxlength="8" placeholder="${T("ou tape un emoji","or type an emoji")}"><button class="btn" id="emOk" style="flex:none">OK</button></div>`;
+  const done = e => { dlg.close(); sfx.tap(); cb(e); };
+  dlg.querySelectorAll("[data-em]").forEach(b => b.onclick = () => done(b.dataset.em));
+  const inp = document.getElementById("emIn");
+  const ok = () => { const str = inp.value.trim(), v = window.Intl && Intl.Segmenter ? [...new Intl.Segmenter().segment(str)].map(x => x.segment)[0] : Array.from(str)[0]; if(v) done(v); };
+  document.getElementById("emOk").onclick = ok; inp.onkeydown = e => { if(e.key === "Enter") ok(); };
+  if(!dlg.open) dlg.showModal();
+}
+/* noter une partie d'un jeu de la ludothèque (sans compteur dans l'app) : qui a joué, qui a gagné */
+function logShelfWin(x, onDone){
+  const played = new Set(), won = new Set();
+  const draw = () => {
+    document.getElementById("dlgBody").innerHTML = `
+      <p style="margin:0 0 4px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${esc(x.em || "🎲")} ${esc(x.name)}</p>
+      <p class="muted small" style="margin:0 0 10px">${T("Touche les joueurs de la partie, puis le ou les gagnants.","Tap the players of the game, then the winner(s).")}</p>
+      ${state.players.length ? `<div class="subh" style="margin-top:6px">${T("Qui a joué ?","Who played?")}</div>
+      <div class="chiprow" style="margin:8px 0 6px">${state.players.map(p => `<button class="chip wide ${played.has(p.id)?"sel":""}" data-pl="${p.id}">${esc(p.name)}</button>`).join("")}</div>
+      <div class="subh">${T("Qui a gagné ?","Who won?")}</div>
+      <div class="chiprow" style="margin:8px 0 16px">${played.size ? state.players.filter(p => played.has(p.id)).map(p => `<button class="chip wide ${won.has(p.id)?"sel":""}" data-wn="${p.id}">🏆 ${esc(p.name)}</button>`).join("") : `<span class="muted small">${T("Choisis d'abord les joueurs.","Pick the players first.")}</span>`}</div>`
+      : `<p class="muted">${T("Ajoute d'abord des joueurs (outil Joueurs).","Add players first (Players tool).")}</p>`}
+      <div class="row"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1" ${won.size?"":"disabled"}>${T("Enregistrer","Save")}</button></div>`;
+    dlg.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { sfx.tap(); const id = b.dataset.pl; played.has(id) ? (played.delete(id), won.delete(id)) : played.add(id); draw(); });
+    dlg.querySelectorAll("[data-wn]").forEach(b => b.onclick = () => { sfx.tap(); const id = b.dataset.wn; won.has(id) ? won.delete(id) : won.add(id); draw(); });
+    dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
+    dlg.querySelector('[data-r="1"]').onclick = () => {
+      dlg.close();
+      const ids = state.players.map(p => p.id).filter(id => played.has(id)), names = {};
+      ids.forEach(id => names[id] = byId(id).name);
+      const t = Date.now();
+      (state.history = state.history || []).push({ k:"s:" + x.id + ":" + t, g:"s:" + x.id, t, ids, names, sc:null, w:ids.filter(id => won.has(id)), n:x.name, em:x.em || "🎲" });
+      save(); sfx.ping(); toast(T("Victoire enregistrée !","Win saved!"));
+      if(onDone) onDone();
+    };
+  };
+  draw(); dlg.showModal();
+}
 /* statistiques par joueur sur une liste d'entrées */
 function playerStats(entries){
   const P = {};
@@ -1751,7 +1807,7 @@ SCREENS.pick = (params) => {
   const manage = !!params.manage;
   view.innerHTML = `
     <div class="row" style="margin:4px 4px 0;gap:10px"><p class="muted small" style="margin:0">${manage ? T("Ajoute, renomme ou retire des jeux de ta ludothèque.","Add, rename or remove games from your collection.") : T("Touche les jeux qui te tentent ce soir, puis fais tourner la roue.","Tap the games you feel like playing tonight, then spin the wheel.")}</p><span id="tg" style="flex:none"></span></div>
-    ${manage ? `<div class="card" style="margin-top:12px"><div class="row" style="gap:8px"><input type="text" id="newGame" placeholder="${T("Nom du jeu (ex. Catan)","Game name (e.g. Catan)")}" maxlength="40"><button class="btn" id="addGame" style="flex:none">${T("Ajouter","Add")}</button></div></div>` : ""}
+    ${manage ? `<div class="card" style="margin-top:12px"><div class="row" style="gap:8px"><button class="embtn" id="newEm" aria-label="Emoji">🎲</button><input type="text" id="newGame" placeholder="${T("Nom du jeu (ex. Catan)","Game name (e.g. Catan)")}" maxlength="40"><button class="btn" id="addGame" style="flex:none">${T("Ajouter","Add")}</button></div></div>` : ""}
     <div class="wheel ${manage ? "manage" : ""}" id="wheel"></div>
     <div class="result pickres" id="result"></div>
     <button class="btn ${manage ? "" : "soft"} block" id="manageBtn">${manage ? T("Terminé","Done") : T("Gérer la liste des jeux","Manage the game list")}</button>`;
@@ -1762,25 +1818,28 @@ SCREENS.pick = (params) => {
     document.getElementById("tg").innerHTML = manage || !list.length ? "" : `<button class="btn soft" id="toggleAll" style="flex:none;padding:9px 12px">${allOn ? T("Tout décocher","Untick all") : T("Tout cocher","Tick all")}</button>`;
     const ta = document.getElementById("toggleAll"); if(ta) ta.onclick = () => { sfx.tap(); list.forEach(x => x.on = !allOn); save(); draw(); };
     wheel.innerHTML = list.length ? list.map(x => `<div class="wcell pickcell ${x.on || manage ? "" : "off"}" data-id="${x.id}">
-        ${x.app ? `<span class="em">${GAMES[x.app] ? GAMES[x.app].icon : ""}</span>` : ""}<span>${esc(x.name)}</span>
-        ${manage ? `<span class="ed"><button data-ren="${x.id}" aria-label="${T("Renommer","Rename")}">✎</button><button data-del="${x.id}" aria-label="${T("Retirer","Remove")}">✕</button></span>` : ""}</div>`).join("")
+        <span class="em">${esc(shelfEmoji(x))}</span><span>${esc(x.name)}</span>
+        ${manage ? `<span class="ed"><button data-ren="${x.id}" aria-label="${T("Modifier","Edit")}">✎</button><button data-del="${x.id}" aria-label="${T("Retirer","Remove")}">✕</button></span>` : ""}</div>`).join("")
       : `<p class="center muted" style="grid-column:1/-1">${T("Ta liste est vide : ajoute des jeux avec « Gérer la liste ».","Your list is empty: add games with “Manage the game list”.")}</p>`;
     if(manage){
       wheel.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
         const x = list.find(g => g.id === b.dataset.del);
         if(await confirmBox(T(`Retirer <b>${esc(x.name)}</b> de la liste ?`, `Remove <b>${esc(x.name)}</b> from the list?`), T("Retirer","Remove"))){ list.splice(list.indexOf(x), 1); save(); draw(); }
       });
-      wheel.querySelectorAll("[data-ren]").forEach(b => b.onclick = () => {
-        const x = list.find(g => g.id === b.dataset.ren);
-        document.getElementById("dlgBody").innerHTML = `<p style="margin:0 0 12px;font-size:17px">${T("Renommer le jeu","Rename game")}</p><input type="text" id="renIn" maxlength="40" value="${esc(x.name)}">
+      const editGame = (x, typed) => {
+        document.getElementById("dlgBody").innerHTML = `<p style="margin:0 0 12px;font-size:17px">${T("Modifier le jeu","Edit game")}</p>
+          <div class="row" style="gap:8px">${x.app ? "" : `<button class="embtn" id="renEm">${esc(x.em || "🎲")}</button>`}<input type="text" id="renIn" maxlength="40" value="${esc(typed != null ? typed : x.name)}"></div>
           <div class="row" style="margin-top:14px"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1">OK</button></div>`;
         const inp = document.getElementById("renIn");
-        const ok = () => { const v = inp.value.trim(); if(v){ x.name = v; x.renamed = true; save(); } dlg.close(); draw(); };
+        const ok = () => { const v = inp.value.trim(); if(v && v !== x.name){ x.name = v; x.renamed = true; } save(); dlg.close(); draw(); };
+        const eb = document.getElementById("renEm");
+        if(eb) eb.onclick = () => { const v = inp.value; emojiPicker(x.em || "🎲", e => { x.em = e; save(); draw(); editGame(x, v); }); };
         dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
         dlg.querySelector('[data-r="1"]').onclick = ok;
         inp.onkeydown = e => { if(e.key === "Enter") ok(); };
-        dlg.showModal(); inp.select();
-      });
+        if(!dlg.open) dlg.showModal(); inp.select();
+      };
+      wheel.querySelectorAll("[data-ren]").forEach(b => b.onclick = () => editGame(list.find(g => g.id === b.dataset.ren)));
     } else wheel.querySelectorAll(".wcell").forEach(c => c.onclick = () => {
       if(spinning) return; sfx.tap();
       const x = list.find(g => g.id === c.dataset.id); x.on = !x.on; save(); draw();
@@ -1793,8 +1852,10 @@ SCREENS.pick = (params) => {
     const add = () => {
       const v = inp.value.trim(); if(!v) return;
       if(list.some(x => x.name.toLowerCase() === v.toLowerCase())){ toast(T("Ce jeu est déjà dans la liste","This game is already in the list")); return; }
-      list.push({ id:uid(), name:v, app:null, on:true }); save(); sfx.pop(); inp.value = ""; draw(); inp.focus();
+      list.push({ id:uid(), name:v, app:null, on:true, em:newEm }); save(); sfx.pop(); inp.value = ""; newEm = "🎲"; document.getElementById("newEm").textContent = newEm; draw(); inp.focus();
     };
+    let newEm = "🎲";
+    document.getElementById("newEm").onclick = () => emojiPicker(newEm, e => { newEm = e; document.getElementById("newEm").textContent = e; });
     document.getElementById("addGame").onclick = add;
     inp.onkeydown = e => { if(e.key === "Enter") add(); };
     return;
@@ -1821,8 +1882,10 @@ SCREENS.pick = (params) => {
         cells[w].classList.add("win"); sfx.ping();
         if(navigator.vibrate) try{ navigator.vibrate(80); }catch(e){}
         cells[w].scrollIntoView({ block:"nearest", behavior:"smooth" });
-        res.innerHTML = T(`Ce soir : <b>${esc(g.name)}</b> !`, `Tonight: <b>${esc(g.name)}</b>!`) + (g.app && GAMES[g.app] ? `<br><button class="btn" id="openGame">${T("Ouvrir","Open")} ${esc(GAMES[g.app].name)} ${icon("chev")}</button>` : "");
+        res.innerHTML = T(`Ce soir : <b>${esc(g.name)}</b> !`, `Tonight: <b>${esc(g.name)}</b>!`) + (g.app && GAMES[g.app] ? `<br><button class="btn" id="openGame">${T("Ouvrir","Open")} ${esc(GAMES[g.app].name)} ${icon("chev")}</button>`
+          : `<br><button class="btn soft" id="logWin">🏆 ${T("Fin de partie : noter le gagnant","Game over: record the winner")}</button>`);
         const og = document.getElementById("openGame"); if(og) og.onclick = () => go("game", { g:g.app }, true);
+        const lw = document.getElementById("logWin"); if(lw) lw.onclick = () => logShelfWin(g, () => go("stats", { g:"s:" + g.id }));
         spinning = false; return;
       }
       i++;
@@ -1843,13 +1906,26 @@ SCREENS.stats = (params) => {
   setTitle(T("Statistiques","Statistics"), T("historique des parties","game history"));
   soundButton();
   const all = state.history || [];
-  const g = params.g && GAMES[params.g] ? params.g : "";
-  const gamesPlayed = Object.keys(GAMES).filter(k => all.some(e => e.g === k));
+  const gamesPlayed = [...Object.keys(GAMES).filter(k => all.some(e => e.g === k)), ...[...new Set(all.map(e => e.g))].filter(k => !GAMES[k])];
+  const g = params.g && gamesPlayed.includes(params.g) ? params.g : "";
   const entries = all.filter(e => !g || e.g === g);
+  const logBtn = `<button class="btn soft block" id="logOther" style="margin-bottom:14px">🏆 ${g && !GAMES[g] ? T(`Noter une partie de ${esc(gmeta(g).name)}`, `Record a game of ${esc(gmeta(g).name)}`) : T("Noter une partie d'un autre jeu","Record a game of another game")}</button>`;
+  const bindLog = () => document.getElementById("logOther").onclick = () => {
+    const sx = g && !GAMES[g] && (state.shelf || []).find(x => "s:" + x.id === g);
+    if(sx) return logShelfWin(sx, render);
+    const own = shelf().filter(x => !x.app);
+    if(!own.length){ toast(T("Ajoute d'abord tes jeux dans « Quel jeu ? » › Gérer la liste","First add your games in “Which game?” › Manage the list")); go("pick", { manage:true }); return; }
+    document.getElementById("dlgBody").innerHTML = `<p style="margin:0 0 12px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${T("Quel jeu ?","Which game?")}</p>
+      <div class="chiprow" style="margin-bottom:16px">${own.map(x => `<button class="chip wide" data-lg="${x.id}">${esc(x.em || "🎲")} ${esc(x.name)}</button>`).join("")}</div>
+      <button class="btn ghost block" data-r="0">${T("Annuler","Cancel")}</button>`;
+    dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
+    dlg.querySelectorAll("[data-lg]").forEach(b => b.onclick = () => { sfx.tap(); const x = own.find(o => o.id === b.dataset.lg); logShelfWin(x, () => go("stats", { g:"s:" + x.id }, true)); });
+    dlg.showModal();
+  };
   if(!all.length){
-    view.innerHTML = `<div class="card center"><div style="font-size:40px">📊</div><p style="font-weight:800;margin:6px 0">${T("Aucune partie terminée pour l'instant.","No finished games yet.")}</p>
+    view.innerHTML = logBtn + `<div class="card center"><div style="font-size:40px">📊</div><p style="font-weight:800;margin:6px 0">${T("Aucune partie terminée pour l'instant.","No finished games yet.")}</p>
       <p class="muted small">${T("Les parties terminées de Rikiki, Yahtzee, Fléchettes, Flip 7 et 6 qui prend sont enregistrées ici automatiquement. Pour Pili Pili, touche « Fin de partie : noter le gagnant ».","Finished games of Oh Hell, Yahtzee, Darts, Flip 7 and Take 5 are saved here automatically. For Pili Pili, tap “Game over: record the winner”.")}</p></div>`;
-    return;
+    bindLog(); return;
   }
   const st = playerStats(entries), low = isLowGame(g), darts = g === "darts";
   const scored = g && entries.some(e => e.sc);
@@ -1859,26 +1935,28 @@ SCREENS.stats = (params) => {
   const winTxt = e => e.w.map(id => esc(e.names[id] || "?")).join(", ");
   const scTxt = e => e.sc ? e.ids.filter(id => e.sc[id] != null).sort((a,b) => isLowGame(e.g) ? e.sc[a]-e.sc[b] : e.sc[b]-e.sc[a]).map(id => `${esc(e.names[id] || "?")} ${fmtNum(e.sc[id])}`).join(" · ") : T("sans score","no score");
   view.innerHTML = `
-    <div class="sfilter">${[["", T("Tous les jeux","All games")], ...gamesPlayed.map(k => [k, GAMES[k].icon + " " + GAMES[k].name])].map(([k,l]) => `<button class="chip ${k===g?"sel":""}" data-fg="${k}">${l}</button>`).join("")}</div>
+    <div class="sfilter">${[["", T("Tous les jeux","All games")], ...gamesPlayed.map(k => [k, gmeta(k).icon + " " + esc(gmeta(k).name)])].map(([k,l]) => `<button class="chip ${k===g?"sel":""}" data-fg="${k}">${l}</button>`).join("")}</div>
     <div class="kpis">
       <div class="kpi"><b>${entries.length}</b><small>${darts ? T("manches","legs") : T("parties","games")}</small></div>
       <div class="kpi"><b>${st.length}</b><small>${T("joueurs","players")}</small></div>
       ${g ? `<div class="kpi"><b>${best ? fmtNum(best[1]) : "–"}</b><small>${best ? esc(best[0].name) : T("record","best")}</small></div>`
-          : `<div class="kpi"><b>${fav ? GAMES[fav[0]].icon : "–"}</b><small>${fav ? T("le plus joué","most played") : ""}</small></div>`}
+          : `<div class="kpi"><b>${fav ? gmeta(fav[0]).icon : "–"}</b><small>${fav ? T("le plus joué","most played") : ""}</small></div>`}
     </div>
+    ${logBtn}
     <div class="card" data-k="swins">${ch("trophy", T("Victoires","Wins"), "", "mustard")}
       ${barChart(st.slice(0, 10).map(p => ({ label:p.name, value:p.wins, text:`${p.wins} / ${p.played}` })))}</div>
     ${!g ? `<div class="card" data-k="sgames">${ch("cards", T("Parties par jeu","Games per game"), "", "teal")}
-      ${barChart(gamesPlayed.map(k => ({ label:GAMES[k].name, value:all.filter(e => e.g === k).length, text:String(all.filter(e => e.g === k).length) })).sort((a,b) => b.value - a.value))}</div>` : ""}
+      ${barChart(gamesPlayed.map(k => ({ label:gmeta(k).name, value:all.filter(e => e.g === k).length, text:String(all.filter(e => e.g === k).length) })).sort((a,b) => b.value - a.value))}</div>` : ""}
     ${scored ? `<div class="card" data-k="savg">${ch("tune", darts ? T("Moyenne par volée de 3 fléchettes","Average per 3 darts") : T("Score moyen","Average score"), low ? T("moins = mieux","lower is better") : "", "teal")}
       ${barChart(st.filter(p => p.avg != null).sort((a,b) => low ? a.avg-b.avg : b.avg-a.avg).slice(0, 10).map(p => ({ label:p.name, value:p.avg, text:fmtNum(p.avg) })))}</div>` : ""}
     ${g ? palmaresCard(g).replace(/<button class="btn ghost block" data-stats[\s\S]*?<\/button>/, "") : ""}
     <div class="card" data-k="shist">${ch("history", T("Historique","History"), pl(entries.length, darts ? "manche" : "partie", darts ? "leg" : "game"), "plain")}
       ${[...entries].reverse().slice(0, 60).map(e => `<div class="hrow"><span class="hd">${date(e.t)}</span>
-        <span class="hm">${g ? "" : `${GAMES[e.g] ? GAMES[e.g].icon : ""} `}🏆 <b>${winTxt(e)}</b>${g ? "" : ` <span class="muted small">· ${GAMES[e.g] ? esc(GAMES[e.g].name) : ""}</span>`}<small>${scTxt(e)}</small></span>
+        <span class="hm">${g ? "" : `${gmeta(e.g).icon} `}🏆 <b>${winTxt(e)}</b>${g ? "" : ` <span class="muted small">· ${esc(gmeta(e.g).name)}</span>`}<small>${scTxt(e)}</small></span>
         <button class="hx" data-hdel="${esc(e.k)}" aria-label="${T("Supprimer","Delete")}">✕</button></div>`).join("")}
       <button class="btn ghost block" id="clearHist" style="margin-top:10px">${g ? T("Effacer l'historique de ce jeu","Clear this game's history") : T("Effacer tout l'historique","Clear all history")}</button>
     </div>`;
+  bindLog();
   view.querySelectorAll("[data-fg]").forEach(b => b.onclick = () => { sfx.tap(); go("stats", { g:b.dataset.fg }, true); });
   view.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => {
     if(await confirmBox(T("Retirer cette partie de l'historique ?","Remove this game from the history?"), T("Retirer","Remove"))){
@@ -1886,7 +1964,7 @@ SCREENS.stats = (params) => {
     }
   });
   document.getElementById("clearHist").onclick = async () => {
-    if(await confirmBox(g ? T(`Effacer l'historique de <b>${esc(GAMES[g].name)}</b> ?`, `Clear the history of <b>${esc(GAMES[g].name)}</b>?`) : T("Effacer <b>tout l'historique</b> ?","Clear <b>all history</b>?"), T("Effacer","Clear"))){
+    if(await confirmBox(g ? T(`Effacer l'historique de <b>${esc(gmeta(g).name)}</b> ?`, `Clear the history of <b>${esc(gmeta(g).name)}</b>?`) : T("Effacer <b>tout l'historique</b> ?","Clear <b>all history</b>?"), T("Effacer","Clear"))){
       state.history = g ? all.filter(e => e.g !== g) : []; save(); render();
     }
   };
