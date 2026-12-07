@@ -536,15 +536,16 @@
 
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
-  pili:   { id:"pili",   kind:"bid",  name:"Pili Pili",             icon:"🌶️", min:2, max:8, sub:"2 à 8 joueurs", firstBidder:"dealer", maxCards:7 },
-  spicy:  { id:"spicy",  kind:"bid",  name:"Pili Pili Extra Spicy", icon:"🔥", min:2, max:8, sub:"2 à 8 joueurs", firstBidder:"dealer", maxCards:9 },
-  rikiki: { id:"rikiki", kind:"bid",  name:"Rikiki",                icon:"🃏", min:2, max:10, sub:"2 à 10 joueurs · jeu de 52 cartes", firstBidder:"next", schedule:true, trump:true, score:true },
-  yams:   { id:"yams",   kind:"yams", name:"Yahtzee (Yams)",        icon:"🎲", min:1, max:8, sub:"1 à 8 joueurs · feuille de score et dés" },
-  darts:  { id:"darts",  kind:"darts", name:"Fléchettes",           icon:"🎯", min:1, max:8, sub:"1 à 8 joueurs · 301 / 501" },
-  flip:   { id:"flip",   kind:"flip", name:"Flip 7",                icon:"7️⃣", min:3, max:18, sub:"3 à 18 joueurs · premier à 200 points",
-            target:200, step:50, bust:true, unit:"points", hint:"Rappel : nombres additionnés, ×2 sur ce total, puis les bonus +2 à +10 ; 7 nombres différents = +15. Sauté = 0." },
-  six:    { id:"six",    kind:"flip", name:"6 qui prend",           icon:"🐮", min:2, max:10, sub:"2 à 10 joueurs · le moins de têtes gagne",
-            target:66, step:11, low:true, unit:"têtes", hint:"Note les têtes de bœuf ramassées par chacun pendant la manche. La partie s'arrête quand quelqu'un atteint 66 : le plus petit total gagne." },
+  // textes en accesseurs : ils suivent la langue choisie (T)
+  pili:   { id:"pili",   kind:"bid",  name:"Pili Pili",             icon:"🌶️", min:2, max:8, get sub(){ return T("2 à 8 joueurs","2 to 8 players"); }, firstBidder:"dealer", maxCards:7 },
+  spicy:  { id:"spicy",  kind:"bid",  name:"Pili Pili Extra Spicy", icon:"🔥", min:2, max:8, get sub(){ return T("2 à 8 joueurs","2 to 8 players"); }, firstBidder:"dealer", maxCards:9 },
+  rikiki: { id:"rikiki", kind:"bid",  get name(){ return T("Rikiki","Oh Hell"); }, icon:"🃏", min:2, max:10, get sub(){ return T("2 à 10 joueurs · jeu de 52 cartes","2 to 10 players · 52-card deck"); }, firstBidder:"next", schedule:true, trump:true, score:true },
+  yams:   { id:"yams",   kind:"yams", get name(){ return T("Yahtzee (Yams)","Yahtzee"); }, icon:"🎲", min:1, max:8, get sub(){ return T("1 à 8 joueurs · feuille de score et dés","1 to 8 players · score sheet and dice"); } },
+  darts:  { id:"darts",  kind:"darts", get name(){ return T("Fléchettes","Darts"); }, icon:"🎯", min:1, max:8, get sub(){ return T("1 à 8 joueurs · 301 / 501","1 to 8 players · 301 / 501"); } },
+  flip:   { id:"flip",   kind:"flip", name:"Flip 7",                icon:"7️⃣", min:3, max:18, get sub(){ return T("3 à 18 joueurs · premier à 200 points","3 to 18 players · first to 200 points"); },
+            target:200, step:50, bust:true, get unit(){ return T("points","points"); }, get hint(){ return T("Rappel : nombres additionnés, ×2 sur ce total, puis les bonus +2 à +10 ; 7 nombres différents = +15. Sauté = 0.","Reminder: add up the numbers, ×2 on that total, then the +2 to +10 bonuses; 7 different numbers = +15. Bust = 0."); } },
+  six:    { id:"six",    kind:"flip", get name(){ return T("6 qui prend","Take 5"); }, icon:"🐮", min:2, max:10, get sub(){ return T("2 à 10 joueurs · le moins de têtes gagne","2 to 10 players · fewest bulls wins"); },
+            target:66, step:11, low:true, get unit(){ return T("têtes","bulls"); }, get hint(){ return T("Note les têtes de bœuf ramassées par chacun pendant la manche. La partie s'arrête quand quelqu'un atteint 66 : le plus petit total gagne.","Enter the bull heads each player took this round. The game ends when someone reaches 66: the lowest total wins."); } },
 };
 
 /* ---------- état persistant ---------- */
@@ -559,12 +560,24 @@ function load(){
 function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
 const uid = () => Math.random().toString(36).slice(2,9);
 const byId = id => state.players.find(p => p.id === id);
+/* ---------- langue : « auto » suit le téléphone (français sinon anglais) ---------- */
+let LANG = "fr";
+function applyLang(){
+  const pref = state.lang || "auto";
+  LANG = pref !== "auto" ? pref : (/^fr\b/i.test(navigator.language || "fr") ? "fr" : "en");
+  document.documentElement.lang = LANG;
+}
+applyLang();
+const T = (fr, en) => LANG === "en" ? en : fr;
+const COLON = () => T(" : ", ": ");   // typographie : espace avant « : » en français seulement
+const pl = (n, fr, en, frP, enP) => n + " " + (n > 1 || (LANG === "en" && n === 0) ? T(frP || fr + "s", enP || en + "s") : T(fr, en));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 /* ---------- icônes Material ---------- */
 const ICONS = {more:"M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z",vol:"M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z",mute:"M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"};
 Object.assign(ICONS, {
   screen:"M17 1.01L7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14zm-5-9.5l1.2 2.4 2.6.4-1.9 1.8.5 2.6-2.4-1.3-2.4 1.3.5-2.6-1.9-1.8 2.6-.4z",
+  lang:"M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zm6.93 6h-2.95a15.65 15.65 0 0 0-1.38-3.56A8.03 8.03 0 0 1 18.92 8zM12 4.04c.83 1.2 1.48 2.53 1.91 3.96h-3.82c.43-1.43 1.08-2.76 1.91-3.96zM4.26 14C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2H4.26zm.82 2h2.95c.32 1.25.78 2.45 1.38 3.56A7.987 7.987 0 0 1 5.08 16zm2.95-8H5.08a7.987 7.987 0 0 1 4.33-3.56A15.65 15.65 0 0 0 8.03 8zM12 19.96c-.83-1.2-1.48-2.53-1.91-3.96h3.82c-.43 1.43-1.08 2.76-1.91 3.96zM14.34 14H9.66c-.09-.66-.16-1.32-.16-2s.07-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2zm.25 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56zM16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2h-3.38z",
   chev:"M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z",
   gear:"M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z",
   palette:"M12 3a9 9 0 0 0 0 18c.83 0 1.5-.67 1.5-1.5 0-.39-.15-.74-.39-1.01-.23-.26-.38-.61-.38-.99 0-.83.67-1.5 1.5-1.5H16c2.76 0 5-2.24 5-5 0-4.42-4.03-8-9-8zm-5.5 9a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm5 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3zm3 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z",
@@ -615,6 +628,7 @@ function render(nav){
   const snap = same && !reduceMotion ? snapshot() : null;
   const sy = window.scrollY;
   backBtn.style.display = stack.length > 1 ? "" : "none";
+  backBtn.setAttribute("aria-label", T("Retour","Back"));
   headerExtra.innerHTML = "";
   const gid = top.params && top.params.g;
   if(gid && GAMES[gid]) document.body.dataset.game = gid; else delete document.body.dataset.game;
@@ -730,7 +744,7 @@ function confirmBox(msg, okLabel){
   return new Promise(res=>{
     document.getElementById("dlgBody").innerHTML =
       `<p style="margin:0 0 16px;font-size:17px">${msg}</p>
-       <div class="row"><button class="btn ghost" data-r="0">Annuler</button><button class="btn" data-r="1">${okLabel||"OK"}</button></div>`;
+       <div class="row"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1">${okLabel||"OK"}</button></div>`;
     dlg.querySelectorAll("[data-r]").forEach(b => b.onclick = () => { dlg.close(); res(b.dataset.r==="1"); });
     dlg.showModal();
   });
@@ -747,12 +761,12 @@ function playerList(container, ids, opts){
     const on = !opts.selectable || opts.selectable.has(id);
     const li = document.createElement("li"); li.className="pitem" + (on ? "" : " off"); li.dataset.id = id; li.dataset.sel = on ? "1" : "0";
     li.innerHTML = `
-      <span class="handle" title="Glisser pour déplacer">⠿</span>
+      <span class="handle" title="${T("Glisser pour déplacer","Drag to move")}">⠿</span>
       <span class="seat">${on ? ++seatNo : "–"}</span>
       <span class="pname">${esc(p.name)}</span>
       ${opts.selectable ? `<input type="checkbox" class="chk" ${opts.selectable.has(id)?"checked":""}>` : ""}
-      ${opts.onRename ? `<button class="iconbtn ren" title="Renommer">✎</button>` : ""}
-      ${opts.onDelete ? `<button class="iconbtn del" title="Supprimer">✕</button>` : ""}`;
+      ${opts.onRename ? `<button class="iconbtn ren" title="${T("Renommer","Rename")}">✎</button>` : ""}
+      ${opts.onDelete ? `<button class="iconbtn del" title="${T("Supprimer","Delete")}">✕</button>` : ""}`;
     if(opts.selectable){
       const c = li.querySelector(".chk");
       c.onchange = () => { sfx.tap(); opts.onToggle(id, c.checked); };
@@ -807,13 +821,13 @@ function enableDrag(li, ul, done){
 function renumber(ul){ let n=0; [...ul.children].forEach(li=>{ const s=li.querySelector(".seat"); if(s) s.textContent = li.dataset.sel==="0" ? "–" : ++n; }); }
 
 function addPlayerForm(container, onAdded){
-  container.innerHTML = `<div class="row"><input type="text" id="newName" placeholder="Nom du joueur" maxlength="20" autocomplete="off">
-    <button class="btn" id="addBtn" style="flex:none">Ajouter</button></div>`;
+  container.innerHTML = `<div class="row"><input type="text" id="newName" placeholder="${T("Nom du joueur","Player name")}" maxlength="20" autocomplete="off">
+    <button class="btn" id="addBtn" style="flex:none">${T("Ajouter","Add")}</button></div>`;
   const inp = container.querySelector("#newName");
   const add = () => {
     const name = inp.value.trim();
     if(!name) return;
-    if(state.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){ toast("Ce nom existe déjà"); return; }
+    if(state.players.some(p=>p.name.toLowerCase()===name.toLowerCase())){ toast(T("Ce nom existe déjà","This name already exists")); return; }
     const p = {id:uid(), name};
     state.players.push(p); save();
     inp.value = "";
@@ -827,9 +841,9 @@ function addPlayerForm(container, onAdded){
 function renamePlayer(id, after){
   const p = byId(id);
   document.getElementById("dlgBody").innerHTML =
-    `<p style="margin:0 0 10px;font-weight:700">Renommer</p>
+    `<p style="margin:0 0 10px;font-weight:700">${T("Renommer","Rename")}</p>
      <input type="text" id="renInp" maxlength="20" value="${esc(p.name)}">
-     <div class="row" style="margin-top:14px"><button class="btn ghost" data-r="0">Annuler</button><button class="btn" data-r="1">Enregistrer</button></div>`;
+     <div class="row" style="margin-top:14px"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1">${T("Enregistrer","Save")}</button></div>`;
   dlg.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
     if(b.dataset.r==="1"){
       const v = document.getElementById("renInp").value.trim();
@@ -1094,7 +1108,7 @@ function makeDie(i, size){
   const w = document.createElement("div");
   w.className = "dwrap"; w.style.setProperty("--s", size+"px");
   w.style.setProperty("--dc", DIE_COLORS[i % DIE_COLORS.length]);
-  w.innerHTML = `<span class="heldtag">GARDÉ</span><div class="dshadow"></div><div class="dbounce"><div class="dtilt"><div class="die">
+  w.innerHTML = `<span class="heldtag">${T("GARDÉ","HELD")}</span><div class="dshadow"></div><div class="dbounce"><div class="dtilt"><div class="die">
     ${[1,2,3,4,5,6].map(f=>`<div class="face f${f}"></div>`).join("")}</div></div></div>`;
   w._rx = 0; w._ry = 0;
   DiceGL.attach(w);
@@ -1202,11 +1216,11 @@ const rollValue = faces => 1 + Math.floor(cryptoRand()*faces);
    ============================================================ */
 const SCREENS = {};
 
-const THEMES = { auto:{i:"themeAuto", l:"comme le téléphone"}, light:{i:"sun", l:"clair"}, dark:{i:"moon", l:"sombre"} };
+const THEMES = { auto:{i:"themeAuto", get l(){ return T("Téléphone","Phone"); }}, light:{i:"sun", get l(){ return T("Clair","Light"); }}, dark:{i:"moon", get l(){ return T("Sombre","Dark"); }} };
 function soundButton(){
   const home = stack.length && stack[stack.length-1].screen === "home";
-  headerExtra.innerHTML = `<button id="sndBtn" aria-label="Son">${icon(state.sound===false?"mute":"vol")}</button>`
-    + (home ? `<button id="setBtn" aria-label="Paramètres">${icon("gear")}</button>` : "");
+  headerExtra.innerHTML = `<button id="sndBtn" aria-label="${T("Son","Sound")}">${icon(state.sound===false?"mute":"vol")}</button>`
+    + (home ? `<button id="setBtn" aria-label="${T("Paramètres","Settings")}">${icon("gear")}</button>` : "");
   document.getElementById("sndBtn").onclick = () => {
     state.sound = state.sound === false; save(); soundButton();
     if(state.sound) sfx.ping();
@@ -1231,30 +1245,36 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 
 /* ---------- Paramètres ---------- */
 SCREENS.settings = () => {
-  setTitle("Paramètres");
+  setTitle(T("Paramètres","Settings"));
   const th = state.theme || "auto", snd = state.sound !== false;
   const nGames = Object.values(state.games).filter(g => g && g.started).length;
   const np = state.players.length;
   view.innerHTML = `
-    <div class="card" data-k="look">${ch("palette","Apparence","","g")}
-      <p class="muted small" style="margin:0 0 10px">Thème de l'application</p>
-      <div class="seg">${Object.entries(THEMES).map(([k,t]) => `<button data-th="${k}" class="${th===k?"on":""}">${k==="auto"?"Téléphone":t.l[0].toUpperCase()+t.l.slice(1)}</button>`).join("")}</div>
+    <div class="card" data-k="lang">${ch("lang","Langue · Language","","teal")}
+      <div class="seg">${[["auto",T("Téléphone","Phone")],["fr","Français"],["en","English"]].map(([k,l]) => `<button data-lang="${k}" class="${(state.lang||"auto")===k?"on":""}">${l}</button>`).join("")}</div>
     </div>
-    <div class="card" data-k="snd">${ch("vol","Son","","mustard")}
-      <p class="muted small" style="margin:0 0 10px">Roulette, ping, dés et petits clics</p>
-      <div class="seg"><button data-snd="1" class="${snd?"on":""}">Activé</button><button data-snd="0" class="${snd?"":"on"}">Coupé</button></div>
+    <div class="card" data-k="look">${ch("palette",T("Apparence","Appearance"),"","g")}
+      <p class="muted small" style="margin:0 0 10px">${T("Thème de l'application","App theme")}</p>
+      <div class="seg">${Object.entries(THEMES).map(([k,t]) => `<button data-th="${k}" class="${th===k?"on":""}">${t.l}</button>`).join("")}</div>
     </div>
-    <div class="card" data-k="screen">${ch("screen","Écran","","teal")}
-      <label class="switchrow"><span><b>Garder l'écran allumé</b><small>tant que l'app est ouverte</small></span>
+    <div class="card" data-k="snd">${ch("vol",T("Son","Sound"),"","mustard")}
+      <p class="muted small" style="margin:0 0 10px">${T("Roulette, ping, dés et petits clics","Wheel, ping, dice and little clicks")}</p>
+      <div class="seg"><button data-snd="1" class="${snd?"on":""}">${T("Activé","On")}</button><button data-snd="0" class="${snd?"":"on"}">${T("Coupé","Off")}</button></div>
+    </div>
+    <div class="card" data-k="screen">${ch("screen",T("Écran","Screen"),"","teal")}
+      <label class="switchrow"><span><b>${T("Garder l'écran allumé","Keep the screen on")}</b><small>${T("tant que l'app est ouverte","while the app is open")}</small></span>
         <input type="checkbox" class="tgl" id="keepOn" ${state.keepOn?"checked":""}></label>
     </div>
-    <div class="card" data-k="data">${ch("delete","Remise à zéro","","danger")}
-      <p class="muted small" style="margin:0 0 12px">${nGames ? `${nGames} partie${nGames>1?"s":""} en cours` : "Aucune partie en cours"} · ${np} joueur${np>1?"s":""} enregistré${np>1?"s":""}</p>
-      <button class="btn soft block" id="rzGames" style="margin-bottom:10px" ${nGames?"":"disabled"}>Effacer toutes les parties</button>
-      <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>Effacer les parties et les joueurs</button>
-      <p class="muted small" style="margin:10px 0 0">Les paramètres (thème, son, écran) sont conservés.</p>
+    <div class="card" data-k="data">${ch("delete",T("Remise à zéro","Reset"),"","danger")}
+      <p class="muted small" style="margin:0 0 12px">${nGames ? T(`${pl(nGames,"partie","game")} en cours`, `${pl(nGames,"partie","game")} in progress`) : T("Aucune partie en cours","No game in progress")} · ${T(`${pl(np,"joueur","player")} enregistré${np>1?"s":""}`, `${pl(np,"joueur","player")} saved`)}</p>
+      <button class="btn soft block" id="rzGames" style="margin-bottom:10px" ${nGames?"":"disabled"}>${T("Effacer toutes les parties","Delete all games")}</button>
+      <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer les parties et les joueurs","Delete games and players")}</button>
+      <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.19.2</p>`;
+    <p class="foot">Meepal - The board game companion · v2.20.0</p>`;
+  view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
+    state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
+  });
   view.querySelectorAll("[data-th]").forEach(b => b.onclick = () => {
     state.theme = b.dataset.th; save(); window.setThemePref(state.theme); sfx.tap(); render();
   });
@@ -1263,16 +1283,16 @@ SCREENS.settings = () => {
   });
   document.getElementById("keepOn").onchange = e => {
     state.keepOn = e.target.checked; save(); sfx.tap(); applyKeepOn();
-    toast(state.keepOn ? "L'écran restera allumé" : "L'écran pourra se mettre en veille");
+    toast(state.keepOn ? T("L'écran restera allumé","The screen will stay on") : T("L'écran pourra se mettre en veille","The screen may go to sleep"));
   };
   document.getElementById("rzGames").onclick = async () => {
-    if(await confirmBox("Effacer <b>toutes les parties</b> (scores et annonces) ? Les joueurs restent enregistrés.", "Effacer")){
-      state.games = {}; save(); sfx.pop(); toast("Parties effacées"); render();
+    if(await confirmBox(T("Effacer <b>toutes les parties</b> (scores et annonces) ? Les joueurs restent enregistrés.","Delete <b>all games</b> (scores and bids)? Players are kept."), T("Effacer","Delete"))){
+      state.games = {}; save(); sfx.pop(); toast(T("Parties effacées","Games deleted")); render();
     }
   };
   document.getElementById("rzAll").onclick = async () => {
-    if(await confirmBox("Effacer <b>toutes les parties et tous les joueurs</b> ? Cette action est définitive.", "Tout effacer")){
-      state.games = {}; state.players = []; save(); sfx.pop(); toast("Tout a été remis à zéro"); render();
+    if(await confirmBox(T("Effacer <b>toutes les parties et tous les joueurs</b> ? Cette action est définitive.","Delete <b>all games and all players</b>? This cannot be undone."), T("Tout effacer","Delete all"))){
+      state.games = {}; state.players = []; save(); sfx.pop(); toast(T("Tout a été remis à zéro","Everything was reset")); render();
     }
   };
 };
@@ -1364,35 +1384,35 @@ SCREENS.home = () => {
     const g = GAMES[gid], cur = state.games[g.id];
     let live = "";
     if(cur && cur.started){
-      if(g.kind === "bid" && cur.rounds && cur.rounds.length) live = `En cours · manche ${cur.rounds.length}`;
-      if(g.kind === "yams") live = "Partie en cours";
-      if(g.kind === "flip") live = `En cours · manche ${(cur.f?.rounds.length||0)+1}`;
-      if(g.kind === "darts") live = `Partie en cours`;
+      if(g.kind === "bid" && cur.rounds && cur.rounds.length) live = T(`En cours · manche ${cur.rounds.length}`, `Round ${cur.rounds.length}`);
+      if(g.kind === "yams") live = T("Partie en cours","In progress");
+      if(g.kind === "flip") live = T(`En cours · manche ${(cur.f?.rounds.length||0)+1}`, `Round ${(cur.f?.rounds.length||0)+1}`);
+      if(g.kind === "darts") live = T("Partie en cours","In progress");
     }
     return `<button class="gtile g-${g.id}" data-game="${g.id}" data-tid="${g.id}">${ART[g.id]}${live?`<span class="live">${live}</span>`:""}
       <b>${g.name}</b><small>${g.sub.split(" · ")[0]}</small></button>`;
-  }).join("") + `<button class="gtile soon" data-soon>${ART.soon}<span class="live cs">Coming soon</span><b>Nouveau jeu</b><small>bientôt ici</small></button>`;
+  }).join("") + `<button class="gtile soon" data-soon>${ART.soon}<span class="live cs">Coming soon</span><b>${T("Nouveau jeu","New game")}</b><small>${T("bientôt ici","coming here")}</small></button>`;
   const np = state.players.length;
   const TOOLS = {
-    draw:    { go:"draw",    html:`${ART.draw}<span>Premier joueur</span><small>au hasard</small>` },
-    dice:    { go:"dice",    html:`${ART.dice}<span>Lancer des dés</span><small>de 1 à 12</small>` },
-    pick:    { go:"pick",    html:`${ART.wheel}<span>Quel jeu ?</span><small>roue des jeux</small>` },
-    players: { go:"players", html:`${ART.players}<span>Joueurs</span><small>${np} enregistré${np>1?"s":""}</small>` },
+    draw:    { go:"draw",    html:`${ART.draw}<span>${T("Premier joueur","First player")}</span><small>${T("au hasard","at random")}</small>` },
+    dice:    { go:"dice",    html:`${ART.dice}<span>${T("Lancer des dés","Roll dice")}</span><small>${T("de 1 à 12","1 to 12")}</small>` },
+    pick:    { go:"pick",    html:`${ART.wheel}<span>${T("Quel jeu ?","Which game?")}</span><small>${T("roue des jeux","game wheel")}</small>` },
+    players: { go:"players", html:`${ART.players}<span>${T("Joueurs","Players")}</span><small>${T(`${np} enregistré${np>1?"s":""}`, `${np} saved`)}</small>` },
   };
   const toolTiles = ordered(Object.keys(TOOLS), "tools").map(k => `<button class="ttile" data-tool="${k}" data-tid="${k}">${TOOLS[k].html}</button>`).join("")
-    + `<button class="ttile soon" data-soon>${ART.timer}<span class="cs">Coming soon</span><span>Nouvel outil</span><small>bientôt ici</small></button>`;
+    + `<button class="ttile soon" data-soon>${ART.timer}<span class="cs">Coming soon</span><span>${T("Nouvel outil","New tool")}</span><small>${T("bientôt ici","coming here")}</small></button>`;
   const nG = Object.keys(GAMES).length + 1, nT = Object.keys(TOOLS).length + 1;
-  const swipe = `<span class="railhint">glisse ${icon("chev")}</span>`;
+  const swipe = `<span class="railhint">${T("glisse","swipe")} ${icon("chev")}</span>`;
   view.innerHTML = `<div class="home">
-    <button class="hero" id="heroSpin" aria-label="Tirer au sort le jeu de la soirée"><h1>Soirée&nbsp;jeux&nbsp;!</h1><span class="herogo">${ART.spin}<span>On joue à quoi&nbsp;?</span></span>${ART.hero}</button>
-    <h2>Les jeux${nG>4?swipe:""}</h2>
+    <button class="hero" id="heroSpin" aria-label="${T("Tirer au sort le jeu de la soirée","Pick tonight's game at random")}"><h1>${T("Soirée&nbsp;jeux&nbsp;!","Game&nbsp;night!")}</h1><span class="herogo">${ART.spin}<span>${T("On joue à quoi&nbsp;?","What do we play?")}</span></span>${ART.hero}</button>
+    <h2>${T("Les jeux","Games")}${nG>4?swipe:""}</h2>
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
-    <h2>Outils de table${nT>3?swipe:""}</h2>
+    <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">Appui long sur une tuile pour la déplacer · v2.19.2</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.20.0</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
-  view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast("Bientôt disponible !"); });
+  view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
   document.getElementById("heroSpin").onclick = () => { sfx.tap(); go("pick", {}); };
   enableTileReorder(view.querySelector(".rail.games"), "games");
   enableTileReorder(view.querySelector(".rail.tools"), "tools");
@@ -1400,18 +1420,18 @@ SCREENS.home = () => {
 
 /* ---------- Joueurs (liste globale) ---------- */
 SCREENS.players = () => {
-  setTitle("Joueurs");
+  setTitle(T("Joueurs","Players"));
   view.innerHTML = `
     <div class="card"><div id="addZone"></div></div>
-    <p class="muted small" style="margin:0 4px 10px">Glisse la poignée ⠿ pour mettre les joueurs dans l'ordre où ils sont assis autour de la table.</p>
+    <p class="muted small" style="margin:0 4px 10px">${T("Glisse la poignée ⠿ pour mettre les joueurs dans l'ordre où ils sont assis autour de la table.","Drag the ⠿ handle to put players in the order they sit around the table.")}</p>
     <div id="listZone"></div>`;
   const draw = () => {
     const ids = state.players.map(p=>p.id);
-    if(!ids.length){ document.getElementById("listZone").innerHTML = `<p class="center muted">Aucun joueur pour l'instant.</p>`; return; }
+    if(!ids.length){ document.getElementById("listZone").innerHTML = `<p class="center muted">${T("Aucun joueur pour l'instant.","No players yet.")}</p>`; return; }
     playerList(document.getElementById("listZone"), ids, {
       onChange: newIds => { state.players = newIds.map(byId); save(); },
       onDelete: async id => {
-        if(await confirmBox(`Supprimer <b>${esc(byId(id).name)}</b> ?`, "Supprimer")){
+        if(await confirmBox(T(`Supprimer <b>${esc(byId(id).name)}</b> ?`, `Delete <b>${esc(byId(id).name)}</b>?`), T("Supprimer","Delete"))){
           state.players = state.players.filter(p=>p.id!==id);
           Object.values(state.games).forEach(g => { if(g && g.order) g.order = g.order.filter(x=>x!==id); });
           save(); draw();
@@ -1427,22 +1447,22 @@ SCREENS.players = () => {
 /* bouton « tout cocher / tout décocher » */
 function toggleAllButton(allIds, selected, onDone){
   const allOn = allIds.length && allIds.every(id => selected.has(id));
-  return { html:`<button class="btn soft" id="toggleAll" style="flex:none;padding:9px 12px">${allOn?"Tout décocher":"Tout cocher"}</button>`,
+  return { html:`<button class="btn soft" id="toggleAll" style="flex:none;padding:9px 12px">${allOn?T("Tout décocher","Untick all"):T("Tout cocher","Tick all")}</button>`,
     bind(){ const b = document.getElementById("toggleAll"); if(b) b.onclick = () => { sfx.tap(); onDone(!allOn); }; } };
 }
 
 /* ---------- Tirage du premier joueur ---------- */
 SCREENS.draw = (params) => {
-  setTitle("Premier joueur");
+  setTitle(T("Premier joueur","First player"));
   soundButton();
   const pool = params.ids || state.players.map(p=>p.id);
   if(!params.sel) params.sel = new Set(params.ids || []);   // décochés par défaut
   const selected = params.sel;
   view.innerHTML = `
-    <div class="row" style="margin:4px 4px 0;gap:10px"><p class="muted small" style="margin:0">Touche les joueurs présents puis lance le tirage.</p><span id="tg" style="flex:none"></span></div>
+    <div class="row" style="margin:4px 4px 0;gap:10px"><p class="muted small" style="margin:0">${T("Touche les joueurs présents puis lance le tirage.","Tap the players who are here, then start the draw.")}</p><span id="tg" style="flex:none"></span></div>
     <div class="wheel" id="wheel"></div>
     <div class="result" id="result"></div>
-    ${pool.length ? "" : `<p class="center muted">Ajoute d'abord des joueurs.</p><button class="btn block" id="toP">Gérer les joueurs</button>`}`;
+    ${pool.length ? "" : `<p class="center muted">${T("Ajoute d'abord des joueurs.","Add some players first.")}</p><button class="btn block" id="toP">${T("Gérer les joueurs","Manage players")}</button>`}`;
   if(!pool.length){ document.getElementById("toP").onclick = () => go("players",{}, true); return; }
   const wheel = document.getElementById("wheel");
   let spinning = false;
@@ -1458,10 +1478,10 @@ SCREENS.draw = (params) => {
     });
   };
   drawCells();
-  const f = footer(`<button class="btn" id="spin">🎯 Lancer le tirage</button>`);
+  const f = footer(`<button class="btn" id="spin">🎯 ${T("Lancer le tirage","Start the draw")}</button>`);
   f.querySelector("#spin").onclick = () => {
     const ids = pool.filter(id=>selected.has(id));
-    if(ids.length < 2){ toast("Sélectionne au moins 2 joueurs"); return; }
+    if(ids.length < 2){ toast(T("Sélectionne au moins 2 joueurs","Select at least 2 players")); return; }
     if(spinning) return; spinning = true;
     document.getElementById("result").textContent = "";
     const winner = ids[Math.floor(cryptoRand()*ids.length)];
@@ -1480,7 +1500,7 @@ SCREENS.draw = (params) => {
         const w = (i % ids.length);
         cells[w].classList.add("win");
         sfx.ping();
-        const res = document.getElementById("result"); if(res) res.innerHTML = `C'est <b>${esc(byId(ids[w]).name)}</b> qui commence !`;
+        const res = document.getElementById("result"); if(res) res.innerHTML = T(`C'est <b>${esc(byId(ids[w]).name)}</b> qui commence !`, `<b>${esc(byId(ids[w]).name)}</b> goes first!`);
         if(navigator.vibrate) try{ navigator.vibrate(80); }catch(e){}
         spinning = false;
         if(params.onPick) params.onPick(ids[w]);
@@ -1504,40 +1524,42 @@ function shelf(){
   if(!state.shelf) state.shelf = [];
   const seen = state.shelfSeen = state.shelfSeen || [];
   Object.values(GAMES).forEach(g => { if(!seen.includes(g.id)){ seen.push(g.id); state.shelf.push({ id:"a-" + g.id, name:g.name, app:g.id, on:true }); } });
+  // un jeu de l'app non renommé suit la langue
+  state.shelf.forEach(x => { if(x.app && !x.renamed && GAMES[x.app]) x.name = GAMES[x.app].name; });
   return state.shelf;
 }
 SCREENS.pick = (params) => {
-  setTitle("Quel jeu ?", "ce soir, on joue à…");
+  setTitle(T("Quel jeu ?","Which game?"), T("ce soir, on joue à…","tonight we play…"));
   soundButton();
   const list = shelf(); save();
   const manage = !!params.manage;
   view.innerHTML = `
-    <div class="row" style="margin:4px 4px 0;gap:10px"><p class="muted small" style="margin:0">${manage ? "Ajoute, renomme ou retire des jeux de ta ludothèque." : "Touche les jeux qui te tentent ce soir, puis fais tourner la roue."}</p><span id="tg" style="flex:none"></span></div>
-    ${manage ? `<div class="card" style="margin-top:12px"><div class="row" style="gap:8px"><input type="text" id="newGame" placeholder="Nom du jeu (ex. Catan)" maxlength="40"><button class="btn" id="addGame" style="flex:none">Ajouter</button></div></div>` : ""}
+    <div class="row" style="margin:4px 4px 0;gap:10px"><p class="muted small" style="margin:0">${manage ? T("Ajoute, renomme ou retire des jeux de ta ludothèque.","Add, rename or remove games from your collection.") : T("Touche les jeux qui te tentent ce soir, puis fais tourner la roue.","Tap the games you feel like playing tonight, then spin the wheel.")}</p><span id="tg" style="flex:none"></span></div>
+    ${manage ? `<div class="card" style="margin-top:12px"><div class="row" style="gap:8px"><input type="text" id="newGame" placeholder="${T("Nom du jeu (ex. Catan)","Game name (e.g. Catan)")}" maxlength="40"><button class="btn" id="addGame" style="flex:none">${T("Ajouter","Add")}</button></div></div>` : ""}
     <div class="wheel ${manage ? "manage" : ""}" id="wheel"></div>
     <div class="result pickres" id="result"></div>
-    <button class="btn ${manage ? "" : "soft"} block" id="manageBtn">${manage ? "Terminé" : "Gérer la liste des jeux"}</button>`;
+    <button class="btn ${manage ? "" : "soft"} block" id="manageBtn">${manage ? T("Terminé","Done") : T("Gérer la liste des jeux","Manage the game list")}</button>`;
   const wheel = document.getElementById("wheel");
   let spinning = false;
   const draw = () => {
     const allOn = list.length && list.every(x => x.on);
-    document.getElementById("tg").innerHTML = manage || !list.length ? "" : `<button class="btn soft" id="toggleAll" style="flex:none;padding:9px 12px">${allOn ? "Tout décocher" : "Tout cocher"}</button>`;
+    document.getElementById("tg").innerHTML = manage || !list.length ? "" : `<button class="btn soft" id="toggleAll" style="flex:none;padding:9px 12px">${allOn ? T("Tout décocher","Untick all") : T("Tout cocher","Tick all")}</button>`;
     const ta = document.getElementById("toggleAll"); if(ta) ta.onclick = () => { sfx.tap(); list.forEach(x => x.on = !allOn); save(); draw(); };
     wheel.innerHTML = list.length ? list.map(x => `<div class="wcell pickcell ${x.on || manage ? "" : "off"}" data-id="${x.id}">
         ${x.app ? `<span class="em">${GAMES[x.app] ? GAMES[x.app].icon : ""}</span>` : ""}<span>${esc(x.name)}</span>
-        ${manage ? `<span class="ed"><button data-ren="${x.id}" aria-label="Renommer">✎</button><button data-del="${x.id}" aria-label="Retirer">✕</button></span>` : ""}</div>`).join("")
-      : `<p class="center muted" style="grid-column:1/-1">Ta liste est vide : ajoute des jeux avec « Gérer la liste ».</p>`;
+        ${manage ? `<span class="ed"><button data-ren="${x.id}" aria-label="${T("Renommer","Rename")}">✎</button><button data-del="${x.id}" aria-label="${T("Retirer","Remove")}">✕</button></span>` : ""}</div>`).join("")
+      : `<p class="center muted" style="grid-column:1/-1">${T("Ta liste est vide : ajoute des jeux avec « Gérer la liste ».","Your list is empty: add games with “Manage the game list”.")}</p>`;
     if(manage){
       wheel.querySelectorAll("[data-del]").forEach(b => b.onclick = async () => {
         const x = list.find(g => g.id === b.dataset.del);
-        if(await confirmBox(`Retirer <b>${esc(x.name)}</b> de la liste ?`, "Retirer")){ list.splice(list.indexOf(x), 1); save(); draw(); }
+        if(await confirmBox(T(`Retirer <b>${esc(x.name)}</b> de la liste ?`, `Remove <b>${esc(x.name)}</b> from the list?`), T("Retirer","Remove"))){ list.splice(list.indexOf(x), 1); save(); draw(); }
       });
       wheel.querySelectorAll("[data-ren]").forEach(b => b.onclick = () => {
         const x = list.find(g => g.id === b.dataset.ren);
-        document.getElementById("dlgBody").innerHTML = `<p style="margin:0 0 12px;font-size:17px">Renommer le jeu</p><input type="text" id="renIn" maxlength="40" value="${esc(x.name)}">
-          <div class="row" style="margin-top:14px"><button class="btn ghost" data-r="0">Annuler</button><button class="btn" data-r="1">OK</button></div>`;
+        document.getElementById("dlgBody").innerHTML = `<p style="margin:0 0 12px;font-size:17px">${T("Renommer le jeu","Rename game")}</p><input type="text" id="renIn" maxlength="40" value="${esc(x.name)}">
+          <div class="row" style="margin-top:14px"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1">OK</button></div>`;
         const inp = document.getElementById("renIn");
-        const ok = () => { const v = inp.value.trim(); if(v){ x.name = v; save(); } dlg.close(); draw(); };
+        const ok = () => { const v = inp.value.trim(); if(v){ x.name = v; x.renamed = true; save(); } dlg.close(); draw(); };
         dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
         dlg.querySelector('[data-r="1"]').onclick = ok;
         inp.onkeydown = e => { if(e.key === "Enter") ok(); };
@@ -1554,17 +1576,17 @@ SCREENS.pick = (params) => {
     const inp = document.getElementById("newGame");
     const add = () => {
       const v = inp.value.trim(); if(!v) return;
-      if(list.some(x => x.name.toLowerCase() === v.toLowerCase())){ toast("Ce jeu est déjà dans la liste"); return; }
+      if(list.some(x => x.name.toLowerCase() === v.toLowerCase())){ toast(T("Ce jeu est déjà dans la liste","This game is already in the list")); return; }
       list.push({ id:uid(), name:v, app:null, on:true }); save(); sfx.pop(); inp.value = ""; draw(); inp.focus();
     };
     document.getElementById("addGame").onclick = add;
     inp.onkeydown = e => { if(e.key === "Enter") add(); };
     return;
   }
-  const f = footer(`<button class="btn" id="spin">🎡 Faire tourner la roue</button>`);
+  const f = footer(`<button class="btn" id="spin">🎡 ${T("Faire tourner la roue","Spin the wheel")}</button>`);
   const spin = () => {
     const pool = list.filter(x => x.on);
-    if(pool.length < 2){ toast(list.length < 2 ? "Ajoute au moins 2 jeux à la liste" : "Sélectionne au moins 2 jeux"); return; }
+    if(pool.length < 2){ toast(list.length < 2 ? T("Ajoute au moins 2 jeux à la liste","Add at least 2 games to the list") : T("Sélectionne au moins 2 jeux","Select at least 2 games")); return; }
     if(spinning) return; spinning = true;
     const res = document.getElementById("result"); res.innerHTML = "";
     const win = Math.floor(cryptoRand() * pool.length);
@@ -1583,7 +1605,7 @@ SCREENS.pick = (params) => {
         cells[w].classList.add("win"); sfx.ping();
         if(navigator.vibrate) try{ navigator.vibrate(80); }catch(e){}
         cells[w].scrollIntoView({ block:"nearest", behavior:"smooth" });
-        res.innerHTML = `Ce soir : <b>${esc(g.name)}</b> !${g.app && GAMES[g.app] ? `<br><button class="btn" id="openGame">Ouvrir ${esc(GAMES[g.app].name)} ${icon("chev")}</button>` : ""}`;
+        res.innerHTML = T(`Ce soir : <b>${esc(g.name)}</b> !`, `Tonight: <b>${esc(g.name)}</b>!`) + (g.app && GAMES[g.app] ? `<br><button class="btn" id="openGame">${T("Ouvrir","Open")} ${esc(GAMES[g.app].name)} ${icon("chev")}</button>` : "");
         const og = document.getElementById("openGame"); if(og) og.onclick = () => go("game", { g:g.app }, true);
         spinning = false; return;
       }
@@ -1597,27 +1619,27 @@ SCREENS.pick = (params) => {
 
 /* ---------- Lancer de dés ---------- */
 SCREENS.dice = () => {
-  setTitle("Lancer des dés");
+  setTitle(T("Lancer des dés","Roll dice"));
   soundButton();
   const cfg = state.dice = Object.assign({ count:2, faces:6, last:[] }, state.dice || {});
   const FACES = [4,6,8,10,12,20,100];
   view.innerHTML = `
     <div class="card" style="padding:4px 6px">
-      <div class="dicezone" id="dz" title="Touche pour lancer"></div>
+      <div class="dicezone" id="dz" title="${T("Touche pour lancer","Tap to roll")}"></div>
       <div class="total" id="tot">&nbsp;</div>
       <p class="center muted small" id="detail" style="margin:6px 0 10px">&nbsp;</p>
     </div>
     <div class="card">
-      ${ch("tune","Réglages","","mustard")}
-      <div class="opt"><b>Nombre de dés</b>
+      ${ch("tune",T("Réglages","Settings"),"","mustard")}
+      <div class="opt"><b>${T("Nombre de dés","Number of dice")}</b>
         <div class="stepper"><button id="nMinus">−</button><span class="val" id="nVal">${cfg.count}</span><button id="nPlus">+</button></div></div>
-      <div class="opt" style="display:block"><b>Faces par dé</b>
+      <div class="opt" style="display:block"><b>${T("Faces par dé","Sides per die")}</b>
         <div class="chiprow" style="margin-top:8px" id="fChips"></div>
-        <div class="row" style="margin-top:10px;justify-content:flex-end;gap:6px"><span class="muted small" style="flex:1">Autre nombre de faces</span>
+        <div class="row" style="margin-top:10px;justify-content:flex-end;gap:6px"><span class="muted small" style="flex:1">${T("Autre nombre de faces","Other number of sides")}</span>
           <div class="stepper" style="flex:none"><button id="fMinus">−</button><span class="val" id="fVal">${cfg.faces}</span><button id="fPlus">+</button></div></div>
       </div>
     </div>
-    <div class="card">${ch("history","Derniers lancers","","teal")}<div class="lastrolls" id="hist"></div></div>`;
+    <div class="card">${ch("history",T("Derniers lancers","Last rolls"),"","teal")}<div class="lastrolls" id="hist"></div></div>`;
   const dz = document.getElementById("dz");
   let dice = [];
   const size = () => cfg.count <= 3 ? 74 : cfg.count <= 6 ? 62 : 50;
@@ -1633,13 +1655,13 @@ SCREENS.dice = () => {
     document.getElementById("fMinus").disabled = cfg.faces <= 2;
     document.getElementById("fPlus").disabled = cfg.faces >= 1000;
     document.getElementById("tot").innerHTML = "&nbsp;";
-    document.getElementById("detail").textContent = `${cfg.count} dé${cfg.count>1?"s":""} à ${cfg.faces} faces · touche les dés pour lancer`;
+    document.getElementById("detail").textContent = T(`${cfg.count} dé${cfg.count>1?"s":""} à ${cfg.faces} faces · touche les dés pour lancer`, `${cfg.count} ${cfg.faces}-sided ${cfg.count>1?"dice":"die"} · tap the dice to roll`);
     drawHist();
   };
   const drawHist = () => {
     document.getElementById("hist").innerHTML = cfg.last.length
       ? cfg.last.map(r => `<div class="row"><span class="muted" style="flex:none;width:70px">${r.n}D${r.f}</span><span>${r.v.join(" + ")}</span><b style="flex:none">= ${r.v.reduce((a,b)=>a+b,0)}</b></div>`).join("")
-      : `<span class="muted">Aucun lancer pour l'instant.</span>`;
+      : `<span class="muted">${T("Aucun lancer pour l'instant.","No rolls yet.")}</span>`;
   };
   const step = (key, d, min, max) => { cfg[key] = Math.min(max, Math.max(min, cfg[key]+d)); save(); sfx.tap(); build(); };
   document.getElementById("nMinus").onclick = () => step("count",-1,1,12);
@@ -1659,12 +1681,12 @@ SCREENS.dice = () => {
       busy = false;
       if(!document.getElementById("tot")) return;   // on a quitté l'écran pendant le lancer
       document.getElementById("tot").textContent = sum;
-      document.getElementById("detail").textContent = cfg.count > 1 ? vals.join(" + ") : `dé à ${cfg.faces} faces`;
+      document.getElementById("detail").textContent = cfg.count > 1 ? vals.join(" + ") : T(`dé à ${cfg.faces} faces`, `${cfg.faces}-sided die`);
       drawHist();
     });
   };
   dz.onclick = roll;
-  footer(`<button class="btn" id="rollBtn">🎲 Lancer</button>`).querySelector("#rollBtn").onclick = roll;
+  footer(`<button class="btn" id="rollBtn">🎲 ${T("Lancer","Roll")}</button>`).querySelector("#rollBtn").onclick = roll;
   build();
 };
 
@@ -1696,9 +1718,9 @@ function rikikiOpts(game){
 }
 /* Barèmes prêts à l'emploi (sources : pagat.com, « Oh Hell » et variantes) */
 const RIK_PRESETS = [
-  { k:"def", n:"Par défaut",   d:"10 + 1 par pli · raté : −1 par pli d'écart", v:{ win:10, per:1, pen:1, sq:false } },
-  { k:"oh",  n:"Classique",    d:"10 + 1 par pli · raté : 0 point (Oh Hell, Blackout)", v:{ win:10, per:1, pen:0, sq:false } },
-  { k:"sq",  n:"Au carré",     d:"10 + annonce² · raté : −écart² (German Bridge)", v:{ win:10, per:1, pen:1, sq:true } },
+  { k:"def", get n(){ return T("Par défaut","Default"); },  get d(){ return T("10 + 1 par pli · raté : −1 par pli d'écart","10 + 1 per trick · missed: −1 per trick off"); }, v:{ win:10, per:1, pen:1, sq:false } },
+  { k:"oh",  get n(){ return T("Classique","Classic"); },   get d(){ return T("10 + 1 par pli · raté : 0 point (Oh Hell, Blackout)","10 + 1 per trick · missed: 0 points (Oh Hell, Blackout)"); }, v:{ win:10, per:1, pen:0, sq:false } },
+  { k:"sq",  get n(){ return T("Au carré","Squared"); },    get d(){ return T("10 + annonce² · raté : −écart² (German Bridge)","10 + bid² · missed: −difference² (German Bridge)"); }, v:{ win:10, per:1, pen:1, sq:true } },
 ];
 /* points d'une manche : contrat réussi = prime + x par pli ; raté = −y par pli d'écart
    (variante « au carré » : réussi = prime + plis², raté = −écart²) */
@@ -1737,14 +1759,14 @@ function gameSetup(gid){
   const resuming = game._resume && G.kind === "bid" && game.rounds.length;
   view.innerHTML = `
     <div class="card">
-      ${ch("group","Qui joue ?",'<span id="tg"></span>',"g")}
-      <p class="muted small" style="margin:6px 0 10px">Coche les joueurs présents et glisse ⠿ pour les mettre dans l'ordre de la table (sens du jeu).</p>
+      ${ch("group",T("Qui joue ?","Who's playing?"),'<span id="tg"></span>',"g")}
+      <p class="muted small" style="margin:6px 0 10px">${T("Coche les joueurs présents et glisse ⠿ pour les mettre dans l'ordre de la table (sens du jeu).","Tick the players who are here and drag ⠿ to put them in table order (direction of play).")}</p>
       <div id="addZone" style="margin-bottom:12px"></div>
       <div id="listZone"></div>
     </div>
     ${G.kind === "bid" ? `<div class="card">
-      ${ch("cards", resuming ? "Donneur de la manche en cours" : "Premier donneur", "", "mustard")}
-      <p class="muted small" style="margin:6px 0 10px">${G.firstBidder === "dealer" ? "Il annonce et joue en premier." : "Le joueur à sa gauche annonce en premier ; le donneur annonce en dernier."}</p>
+      ${ch("cards", resuming ? T("Donneur de la manche en cours","Dealer of the current round") : T("Premier donneur","First dealer"), "", "mustard")}
+      <p class="muted small" style="margin:6px 0 10px">${G.firstBidder === "dealer" ? T("Il annonce et joue en premier.","They bid and play first.") : T("Le joueur à sa gauche annonce en premier ; le donneur annonce en dernier.","The player on their left bids first; the dealer bids last.")}</p>
       <div id="dealerZone"></div>
     </div>` : ""}
     ${G.schedule && !resuming ? `<div class="card" id="rikOpts"></div>` : ""}
@@ -1766,7 +1788,7 @@ function gameSetup(gid){
       game.order = on ? [...seats] : []; save(); drawList();
     });
     document.getElementById("tg").innerHTML = ids.length ? tg.html : ""; tg.bind();
-    if(!ids.length){ document.getElementById("listZone").innerHTML = `<p class="muted small center">Ajoute les joueurs ci-dessus.</p>`; }
+    if(!ids.length){ document.getElementById("listZone").innerHTML = `<p class="muted small center">${T("Ajoute les joueurs ci-dessus.","Add players above.")}</p>`; }
     else playerList(document.getElementById("listZone"), ids, {
       selectable: sel,
       onToggle: (id, on) => {
@@ -1781,33 +1803,33 @@ function gameSetup(gid){
   const drawDarts = () => {
     const z = document.getElementById("dartOpts"); if(!z) return;
     const o = game.dopts = Object.assign({ start:501, dout:true }, game.dopts || {});
-    z.innerHTML = `${ch("tune","Règles","","teal")}
-      <div class="opt" style="display:block"><span>Score de départ</span><div class="chiprow" style="margin-top:8px">${[301,501,701].map(v=>`<button class="chip wide ${o.start===v?"sel":""}" data-st="${v}">${v}</button>`).join("")}</div></div>
-      <label class="switchrow" style="margin-top:12px"><span><b>Finir sur un double</b><small>la dernière fléchette doit être un double (ou le bull 50)</small></span><input type="checkbox" class="tgl" id="dout" ${o.dout?"checked":""}></label>`;
+    z.innerHTML = `${ch("tune",T("Règles","Rules"),"","teal")}
+      <div class="opt" style="display:block"><span>${T("Score de départ","Starting score")}</span><div class="chiprow" style="margin-top:8px">${[301,501,701].map(v=>`<button class="chip wide ${o.start===v?"sel":""}" data-st="${v}">${v}</button>`).join("")}</div></div>
+      <label class="switchrow" style="margin-top:12px"><span><b>${T("Finir sur un double","Double out")}</b><small>${T("la dernière fléchette doit être un double (ou le bull 50)","the last dart must be a double (or the 50 bull)")}</small></span><input type="checkbox" class="tgl" id="dout" ${o.dout?"checked":""}></label>`;
     z.querySelectorAll("[data-st]").forEach(b => b.onclick = () => { o.start = +b.dataset.st; save(); sfx.tap(); drawDarts(); });
     z.querySelector("#dout").onchange = e => { o.dout = e.target.checked; save(); sfx.tap(); };
   };
   const drawFlip = () => {
     const z = document.getElementById("flipOpts"); if(!z) return;
     if(!game.target) game.target = G.target;
-    z.innerHTML = `${ch("trophy","Objectif","","mustard")}
-      <div class="opt"><span>La partie s'arrête à la fin de la manche où un joueur atteint</span><div class="stepper"><button id="tgM">−</button><span class="val">${game.target}</span><button id="tgP">+</button></div></div>
-      <p class="muted small" style="margin:6px 0 0">Règle officielle : ${G.target} ${G.unit}.${G.low ? " Le joueur qui a le moins de têtes gagne." : ""}</p>`;
+    z.innerHTML = `${ch("trophy",T("Objectif","Goal"),"","mustard")}
+      <div class="opt"><span>${T("La partie s'arrête à la fin de la manche où un joueur atteint","The game ends after the round in which a player reaches")}</span><div class="stepper"><button id="tgM">−</button><span class="val">${game.target}</span><button id="tgP">+</button></div></div>
+      <p class="muted small" style="margin:6px 0 0">${T("Règle officielle","Official rule")}${COLON()}${G.target} ${G.unit}.${G.low ? T(" Le joueur qui a le moins de têtes gagne."," The player with the fewest bulls wins.") : ""}</p>`;
     z.querySelector("#tgM").onclick = () => { game.target = Math.max(G.step, game.target - G.step); save(); sfx.tap(); drawFlip(); };
     z.querySelector("#tgP").onclick = () => { game.target = Math.min(G.step * 20, game.target + G.step); save(); sfx.tap(); drawFlip(); };
   };
   const drawDealer = () => {
     const z = document.getElementById("dealerZone"); if(!z) return;
-    if(!game.order.length){ z.innerHTML = `<p class="muted small">Coche d'abord les joueurs.</p>`; return; }
+    if(!game.order.length){ z.innerHTML = `<p class="muted small">${T("Coche d'abord les joueurs.","Tick the players first.")}</p>`; return; }
     if(!game.order.includes(dealer)) dealer = game.order[0];
     z.innerHTML = `<div class="row dealers" style="flex-wrap:wrap;gap:6px">${game.order.map(id =>
       `<button class="btn ${id===dealer?"":"soft"}" style="flex:none;padding:9px 12px" data-d="${id}">${esc(byId(id).name)}</button>`).join("")}</div>
-      <button class="btn ghost block" id="randDealer" style="margin-top:10px">🎯 Tirer au sort</button>`;
+      <button class="btn ghost block" id="randDealer" style="margin-top:10px">🎯 ${T("Tirer au sort","Draw at random")}</button>`;
     z.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { if(spinning) return; sfx.tap(); dealer = b.dataset.d; game.dealerIdx = game.order.indexOf(dealer); save(); drawDealer(); });
     // tirage au sort sur place : la surbrillance fait le tour de la table puis ralentit
     z.querySelector("#randDealer").onclick = () => {
       if(spinning) return;
-      if(game.order.length < 2){ toast("Coche au moins 2 joueurs"); return; }
+      if(game.order.length < 2){ toast(T("Coche au moins 2 joueurs","Tick at least 2 players")); return; }
       spinning = true;
       const ids = [...game.order], btns = ids.map(id => z.querySelector(`[data-d="${id}"]`));
       const rb = z.querySelector("#randDealer"); rb.disabled = true;
@@ -1824,7 +1846,7 @@ function gameSetup(gid){
           sfx.ping(); if(navigator.vibrate) try{ navigator.vibrate(80); }catch(e){}
           spinning = false; drawDealer();
           const wb = z.querySelector(`[data-d="${dealer}"]`); if(wb) wb.classList.add("dwin");
-          toast(`${byId(dealer).name} distribue en premier !`);
+          toast(T(`${byId(dealer).name} distribue en premier !`, `${byId(dealer).name} deals first!`));
           return;
         }
         btns[i % ids.length].classList.add("spinon"); sfx.tick();
@@ -1839,21 +1861,21 @@ function gameSetup(gid){
     const o = rikikiOpts(game), sch = rikikiSchedule(game);
     const max = Math.max(...sch);
     const shapes = [["updown","1 → max → 1"],["downup","max → 1 → max"],["up","1 → max"],["down","max → 1"]];
-    z.innerHTML = `${ch("tune","Manches et points","","teal")}
-      <div class="opt" style="display:block"><span>Ordre des manches</span><div class="chiprow" style="margin-top:8px">${shapes.map(([k,l])=>`<button class="chip wide ${o.shape===k?"sel":""}" data-shape="${k}">${l}</button>`).join("")}</div></div>
-      <div class="opt"><span>Cartes maximum par joueur</span><div class="stepper"><button id="capM">−</button><span class="val">${max}</span><button id="capP">+</button></div></div>
-      <p class="muted small" style="margin:6px 0 0">${game.order.length ? `${sch.length} manches : ${sch.join(" · ")}` : "Coche les joueurs pour calculer les manches."}</p>
-      <div class="subh">Points</div>
+    z.innerHTML = `${ch("tune",T("Manches et points","Rounds and points"),"","teal")}
+      <div class="opt" style="display:block"><span>${T("Ordre des manches","Round order")}</span><div class="chiprow" style="margin-top:8px">${shapes.map(([k,l])=>`<button class="chip wide ${o.shape===k?"sel":""}" data-shape="${k}">${l}</button>`).join("")}</div></div>
+      <div class="opt"><span>${T("Cartes maximum par joueur","Maximum cards per player")}</span><div class="stepper"><button id="capM">−</button><span class="val">${max}</span><button id="capP">+</button></div></div>
+      <p class="muted small" style="margin:6px 0 0">${game.order.length ? `${sch.length} ${T("manches","rounds")}${COLON()}${sch.join(" · ")}` : T("Coche les joueurs pour calculer les manches.","Tick the players to work out the rounds.")}</p>
+      <div class="subh">${T("Points","Points")}</div>
       <div class="presets">${RIK_PRESETS.map(p => {
         const on = o.sq ? p.v.sq && o.win === p.v.win : !p.v.sq && o.win === p.v.win && o.per === p.v.per && o.pen === p.v.pen;
         return `<button class="preset ${on?"on":""}" data-preset="${p.k}"><b>${p.n}</b><small>${p.d}</small></button>`;}).join("")}</div>
-      <div class="opt"><span>Contrat réussi : prime</span><div class="stepper"><button data-sc="win" data-d="-1">−</button><span class="val">${o.win}</span><button data-sc="win" data-d="1">+</button></div></div>
-      ${o.sq ? `<p class="muted small" style="margin:4px 0 0">… plus le nombre de plis au carré. Contrat raté : −(écart)².</p>` : `
-      <div class="opt"><span>… plus, par pli remporté</span><div class="stepper"><button data-sc="per" data-d="-1">−</button><span class="val">${o.per}</span><button data-sc="per" data-d="1">+</button></div></div>
-      <div class="opt"><span>Contrat raté : par pli d'écart</span><div class="stepper"><button data-sc="pen" data-d="-1">−</button><span class="val">${o.pen?"−":""}${o.pen}</span><button data-sc="pen" data-d="1">+</button></div></div>`}
-      <p class="muted small" style="margin:6px 0 0">Exemple : annonce 3, fait 3 → ${roundPoints(game,{bids:{x:3},tricks:{x:3}},"x")} pts · annonce 3, fait 1 → ${String(roundPoints(game,{bids:{x:3},tricks:{x:1}},"x")).replace("-","−")} pts</p>`;
+      <div class="opt"><span>${T("Contrat réussi : prime","Bid made: bonus")}</span><div class="stepper"><button data-sc="win" data-d="-1">−</button><span class="val">${o.win}</span><button data-sc="win" data-d="1">+</button></div></div>
+      ${o.sq ? `<p class="muted small" style="margin:4px 0 0">${T("… plus le nombre de plis au carré. Contrat raté : −(écart)².","… plus the number of tricks squared. Bid missed: −(difference)².")}</p>` : `
+      <div class="opt"><span>${T("… plus, par pli remporté","… plus, per trick won")}</span><div class="stepper"><button data-sc="per" data-d="-1">−</button><span class="val">${o.per}</span><button data-sc="per" data-d="1">+</button></div></div>
+      <div class="opt"><span>${T("Contrat raté : par pli d'écart","Bid missed: per trick off")}</span><div class="stepper"><button data-sc="pen" data-d="-1">−</button><span class="val">${o.pen?"−":""}${o.pen}</span><button data-sc="pen" data-d="1">+</button></div></div>`}
+      <p class="muted small" style="margin:6px 0 0">${T("Exemple : annonce 3, fait 3","Example: bid 3, made 3")} → ${roundPoints(game,{bids:{x:3},tricks:{x:3}},"x")} pts · ${T("annonce 3, fait 1","bid 3, made 1")} → ${String(roundPoints(game,{bids:{x:3},tricks:{x:1}},"x")).replace("-","−")} pts</p>`;
     z.querySelectorAll("[data-preset]").forEach(b => b.onclick = () => {
-      const p = RIK_PRESETS.find(x => x.k === b.dataset.preset); Object.assign(o, p.v); save(); sfx.tap(); toast(`Barème « ${p.n} »`); drawRik();
+      const p = RIK_PRESETS.find(x => x.k === b.dataset.preset); Object.assign(o, p.v); save(); sfx.tap(); toast(T(`Barème « ${p.n} »`, `Scoring: ${p.n}`)); drawRik();
     });
     z.querySelectorAll("[data-shape]").forEach(b => b.onclick = () => { o.shape = b.dataset.shape; save(); sfx.tap(); drawRik(); });
     z.querySelectorAll("[data-sc]").forEach(b => b.onclick = () => { const k = b.dataset.sc; o[k] = Math.max(0, Math.min(50, o[k] + +b.dataset.d)); save(); sfx.tap(); drawRik(); });
@@ -1865,12 +1887,12 @@ function gameSetup(gid){
   addPlayerForm(document.getElementById("addZone"), p => { game.order.push(p.id); save(); drawList(); });
   drawList();
 
-  const f = footer(`<button class="btn" id="startBtn">${resuming ? "Reprendre la partie" : "Commencer la partie"}</button>`);
+  const f = footer(`<button class="btn" id="startBtn">${resuming ? T("Reprendre la partie","Resume the game") : T("Commencer la partie","Start the game")}</button>`);
   f.querySelector("#startBtn").onclick = () => {
     if(spinning) return;
     const n = game.order.length;
-    if(n < G.min){ toast(`Coche au moins ${G.min} joueur${G.min>1?"s":""}`); return; }
-    if(n > G.max){ toast(`${G.max} joueurs maximum`); return; }
+    if(n < G.min){ toast(T(`Coche au moins ${G.min} joueur${G.min>1?"s":""}`, `Tick at least ${G.min} player${G.min>1?"s":""}`)); return; }
+    if(n > G.max){ toast(T(`${G.max} joueurs maximum`, `${G.max} players maximum`)); return; }
     sfx.pop();
     if(G.kind === "yams"){ yamsStart(game); save(); render(); return; }
     if(G.kind === "flip"){ game.started = true; game.f = { rounds:[], cur:{} }; save(); render(); return; }
@@ -1931,53 +1953,53 @@ function gameRound(gid){
   view.innerHTML = `
     <div class="card" data-k="head">
       <div class="roundhead">
-        <div><div class="big">Manche ${ri+1}${totalRounds?`<span class="muted" style="font-size:15px;font-weight:600"> / ${totalRounds}</span>`:""}</div><span class="muted small">Donneur : <b>${esc(byId(r.dealer).name)}</b></span></div>
+        <div><div class="big">${T("Manche","Round")} ${ri+1}${totalRounds?`<span class="muted" style="font-size:15px;font-weight:600"> / ${totalRounds}</span>`:""}</div><span class="muted small">${T("Donneur","Dealer")}${COLON()}<b>${esc(byId(r.dealer).name)}</b></span></div>
         <div class="center">
-          <div class="muted small" style="margin-bottom:4px">Cartes / joueur</div>
+          <div class="muted small" style="margin-bottom:4px">${T("Cartes / joueur","Cards / player")}</div>
           <div class="stepper"><button id="cMinus" ${r.cards<=1?"disabled":""}>−</button><span class="val">${r.cards}</span><button id="cPlus" ${r.cards>=maxCards?"disabled":""}>+</button></div>
         </div>
       </div>
-      ${G.trump ? `<div style="margin-top:12px"><span class="muted small">Atout</span>
-        <div class="chiprow trumps" style="margin-top:6px">${SUITS.map(([k,sym,cls])=>`<button class="chip ${k==="N"?"wide":""} ${cls} ${r.trump===k?"sel":""}" data-t="${k}" ${k==="N"?'style="font-size:15px"':""}>${sym}</button>`).join("")}</div></div>` : ""}
+      ${G.trump ? `<div style="margin-top:12px"><span class="muted small">${T("Atout","Trump")}</span>
+        <div class="chiprow trumps" style="margin-top:6px">${SUITS.map(([k,sym,cls])=>`<button class="chip ${k==="N"?"wide":""} ${cls} ${r.trump===k?"sel":""}" data-t="${k}" ${k==="N"?'style="font-size:15px"':""}>${k==="N"?T("Sans atout","No trump"):sym}</button>`).join("")}</div></div>` : ""}
     </div>
 
     <div class="card" data-k="bids">
-      ${ch("chat","Annonces", G.firstBidder==="dealer"?"à partir du donneur":"le donneur annonce en dernier", "g")}
+      ${ch("chat",T("Annonces","Bids"), G.firstBidder==="dealer"?T("à partir du donneur","starting with the dealer"):T("le donneur annonce en dernier","the dealer bids last"), "g")}
       <div id="bids">${order.map((id,k) => {
         const v = r.bids[id];
         const isLastBidder = id === lastId;
-        const tag = id === r.dealer ? `<span class="pill">donneur</span>` : "";
-        const note = isLastBidder && r.sumRule && forbidden >= 0 && forbidden <= r.cards ? `<span class="warn">pas ${forbidden}</span>` : "";
+        const tag = id === r.dealer ? `<span class="pill">${T("donneur","dealer")}</span>` : "";
+        const note = isLastBidder && r.sumRule && forbidden >= 0 && forbidden <= r.cards ? `<span class="warn">${T("pas","not")} ${forbidden}</span>` : "";
         const prevAll = order.slice(0,-1).every(x=>r.bids[x]!=null);
         const chips = Array.from({length:r.cards+1},(_,n)=>{
           const no = isLastBidder && r.sumRule && prevAll && n===forbidden;
           return `<button class="chip ${v===n?"sel":""} ${no?"no":""}" data-v="${n}" ${no?"disabled":""}>${n}</button>`;}).join("");
         return `<div class="bid ${v==null?"unset":"done"} ${id===currentId?"current":""}" data-id="${id}">
           <div class="bidtop"><span class="seat">${k+1}</span>
-          <span class="who"><b>${esc(byId(id).name)}</b>${id===currentId?`<span class="turn">à son tour d'annoncer</span>`:""}</span>${tag}${note}
+          <span class="who"><b>${esc(byId(id).name)}</b>${id===currentId?`<span class="turn">${T("à son tour d'annoncer","their turn to bid")}</span>`:""}</span>${tag}${note}
           <span class="bidval" data-bv="${v ?? "x"}">${v ?? "?"}</span></div>
           <div class="chips">${chips}</div>
         </div>`;}).join("")}</div>
       <div class="sumbar ${sumBad?"bad":(allSet?"good":"")}">
-        <span>Total : ${sum} / ${r.cards}</span>
-        <span>${allSet ? (sumBad ? "⚠ total interdit" : (sum>r.cards?"sur-annonce de "+(sum-r.cards):"sous-annonce de "+(r.cards-sum))) : filled+"/"+order.length+" annonces"}</span>
+        <span>Total${COLON()}${sum} / ${r.cards}</span>
+        <span>${allSet ? (sumBad ? T("⚠ total interdit","⚠ total not allowed") : (sum>r.cards?T("sur-annonce de ","overbid by ")+(sum-r.cards):T("sous-annonce de ","underbid by ")+(r.cards-sum))) : filled+"/"+order.length+T(" annonces"," bids")}</span>
       </div>
-      ${!G.score && allSet && !sumBad ? `<button class="btn block tablebtn" id="toTable">Montrer à la table ${icon("chev")}</button><p class="muted small center" style="margin:6px 0 0">ou glisse les annonces vers la gauche</p>` : ""}
-      ${G.score ? `<label class="switchrow" style="margin-top:12px"><span><b style="font-size:14px">Interdire total = nombre de cartes</b><small>le dernier à annoncer ne peut pas faire tomber le compte juste</small></span><input type="checkbox" class="tgl" id="sumRule" ${r.sumRule?"checked":""}></label>` : ""}
+      ${!G.score && allSet && !sumBad ? `<button class="btn block tablebtn" id="toTable">${T("Montrer à la table","Show to the table")} ${icon("chev")}</button><p class="muted small center" style="margin:6px 0 0">${T("ou glisse les annonces vers la gauche","or swipe the bids to the left")}</p>` : ""}
+      ${G.score ? `<label class="switchrow" style="margin-top:12px"><span><b style="font-size:14px">${T("Interdire total = nombre de cartes","Forbid total = number of cards")}</b><small>${T("le dernier à annoncer ne peut pas faire tomber le compte juste","the last bidder cannot make the total come out exact")}</small></span><input type="checkbox" class="tgl" id="sumRule" ${r.sumRule?"checked":""}></label>` : ""}
     </div>
 
     ${scoring ? `<div class="card" data-k="tricks" style="${tricksOpen?"":"opacity:.5"}">
-      ${ch("check","Plis réalisés", tricksOpen ? "à remplir en fin de manche" : "après les annonces", "teal")}
+      ${ch("check",T("Plis réalisés","Tricks won"), tricksOpen ? T("à remplir en fin de manche","fill in at the end of the round") : T("après les annonces","after the bids"), "teal")}
       ${tricksOpen ? order.map(id => {
         const t = r.tricks[id], p = roundPoints(game, r, id);
-        return `<div class="bid" data-tid="${id}"><div class="bidtop"><span class="who"><b>${esc(byId(id).name)}</b><span class="muted small">annonce ${r.bids[id]}</span></span>
+        return `<div class="bid" data-tid="${id}"><div class="bidtop"><span class="who"><b>${esc(byId(id).name)}</b><span class="muted small">${T("annonce","bid")} ${r.bids[id]}</span></span>
           ${p==null?"":`<span class="pill ${p<0?"neg":"pos"}">${p>0?"+":""}${p}</span>`}</div>
           <div class="chips">${Array.from({length:r.cards+1},(_,n)=>`<button class="chip ${t===n?"sel":""}" data-tv="${n}">${n}</button>`).join("")}</div></div>`;}).join("")
-        + `<div class="sumbar ${complete?"good":(tFilled===order.length?"bad":"")}"><span>Plis : ${tSum} / ${r.cards}</span><span>${complete?"✓ manche complète":(tFilled===order.length?"le total doit faire "+r.cards:tFilled+"/"+order.length)}</span></div>` : ""}
+        + `<div class="sumbar ${complete?"good":(tFilled===order.length?"bad":"")}"><span>${T("Plis","Tricks")}${COLON()}${tSum} / ${r.cards}</span><span>${complete?T("✓ manche complète","✓ round complete"):(tFilled===order.length?T("le total doit faire ","the total must be ")+r.cards:tFilled+"/"+order.length)}</span></div>` : ""}
     </div>
-    <div class="card" data-k="rank">${ch("trophy","Classement","","mustard")}${[...game.order].sort((a,b)=>totals[b]-totals[a]).map((id,k)=>`<div class="row rankrow" data-id="${id}" style="padding:6px 2px"><span class="seat" style="flex:none">${k+1}</span><b>${esc(byId(id).name)}</b><b style="flex:none;font-size:18px">${totals[id]}</b></div>`).join("")}</div>` : ""}
+    <div class="card" data-k="rank">${ch("trophy",T("Classement","Standings"),"","mustard")}${[...game.order].sort((a,b)=>totals[b]-totals[a]).map((id,k)=>`<div class="row rankrow" data-id="${id}" style="padding:6px 2px"><span class="seat" style="flex:none">${k+1}</span><b>${esc(byId(id).name)}</b><b style="flex:none;font-size:18px">${totals[id]}</b></div>`).join("")}</div>` : ""}
 
-    ${scoring ? `<div class="card" data-k="hist">${ch("history", "Historique", "", "plain")}<div class="histwrap">${historyTable(game, ri, scoring)}</div></div>` : ""}`;
+    ${scoring ? `<div class="card" data-k="hist">${ch("history", T("Historique","History"), "", "plain")}<div class="histwrap">${historyTable(game, ri, scoring)}</div></div>` : ""}`;
 
   document.getElementById("cMinus").onclick = () => { r.cards--; clampBids(r); save(); render(); };
   document.getElementById("cPlus").onclick = () => { r.cards++; save(); render(); };
@@ -1986,8 +2008,8 @@ function gameRound(gid){
   view.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { sfx.tap(); r.trump = r.trump === b.dataset.t ? null : b.dataset.t; save(); render(); });
   // Pili Pili : vue « table » des annonces (bouton ou glissement vers la gauche)
   if(!G.score){
-    const open = () => { if(allSet && !sumBad) showBidTable(order.map(id => ({ id, name:byId(id).name, v:r.bids[id], dealer:id===r.dealer })), `Manche ${ri+1} · ${r.cards} carte${r.cards>1?"s":""}`, `${sum} annoncé${sum>1?"s":""} pour ${r.cards}`);
-      else toast(sumBad ? "Le total des annonces est interdit" : "Encode d'abord toutes les annonces"); };
+    const open = () => { if(allSet && !sumBad) showBidTable(order.map(id => ({ id, name:byId(id).name, v:r.bids[id], dealer:id===r.dealer })), T(`Manche ${ri+1} · ${r.cards} carte${r.cards>1?"s":""}`, `Round ${ri+1} · ${r.cards} card${r.cards>1?"s":""}`), T(`${sum} annoncé${sum>1?"s":""} pour ${r.cards}`, `${sum} bid for ${r.cards}`));
+      else toast(sumBad ? T("Le total des annonces est interdit","This bid total is not allowed") : T("Encode d'abord toutes les annonces","Enter all the bids first")); };
     const tb = document.getElementById("toTable"); if(tb) tb.onclick = open;
     const zone = view.querySelector('[data-k="bids"]');
     let x0 = null, y0 = 0;
@@ -2017,22 +2039,22 @@ function gameRound(gid){
   view.querySelectorAll("[data-round]").forEach(tr => tr.onclick = () => { game.viewRound = +tr.dataset.round; save(); render(); });
 
   if(isLast && finished && scoring && !complete){
-    footer(`<button class="btn" disabled>Dernière manche : remplis les plis</button>`);
+    footer(`<button class="btn" disabled>${T("Dernière manche : remplis les plis","Last round: fill in the tricks")}</button>`);
   } else if(isLast && finished){
     if(scoring){
       const top = Math.max(...game.order.map(id=>totals[id]));
       const winners = game.order.filter(id => totals[id] === top).map(id => esc(byId(id).name));
-      const msg = winners.length > 1 ? `Égalité : ${winners.join(" et ")} avec ${top} points` : `${winners[0]} gagne avec ${top} points`;
+      const msg = winners.length > 1 ? T(`Égalité : ${winners.join(" et ")} avec ${top} points`, `Tie: ${winners.join(" and ")} with ${top} points`) : T(`${winners[0]} gagne avec ${top} points`, `${winners[0]} wins with ${top} points`);
       view.insertAdjacentHTML("afterbegin", `<div class="card center"><div style="font-size:40px">🏆</div><div style="font-size:21px;font-weight:800">${msg}</div></div>`);
     }
-    const f = footer(`<button class="btn ghost" id="endBtn">Partie terminée · nouvelle partie</button>`);
+    const f = footer(`<button class="btn ghost" id="endBtn">${T("Partie terminée · nouvelle partie","Game over · new game")}</button>`);
     f.querySelector("#endBtn").onclick = async () => {
-      if(await confirmBox("La partie est terminée. Commencer une nouvelle partie ?", "Nouvelle partie")){
+      if(await confirmBox(T("La partie est terminée. Commencer une nouvelle partie ?","The game is over. Start a new game?"), T("Nouvelle partie","New game"))){
         game.rounds = []; game.started = false; game.viewRound = null; save(); render();
       }
     };
   } else if(isLast){
-    const f = footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}>${scoring && allSet && !sumBad && !complete ? "Remplis les plis réalisés" : "Manche suivante ›"}</button>`);
+    const f = footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}>${scoring && allSet && !sumBad && !complete ? T("Remplis les plis réalisés","Fill in the tricks won") : T("Manche suivante ›","Next round ›")}</button>`);
     f.querySelector("#nextBtn").onclick = () => {
       sfx.pop();
       const d = game.order.indexOf(r.dealer);
@@ -2040,10 +2062,10 @@ function gameRound(gid){
       game.rounds.push(newRound(game, d+1, nextCards, r.sumRule));
       game.viewRound = null;
       save(); render();
-      toast(`Nouveau donneur : ${byId(game.rounds[game.rounds.length-1].dealer).name}`);
+      toast(`${T("Nouveau donneur","New dealer")}${COLON()}${byId(game.rounds[game.rounds.length-1].dealer).name}`);
     };
   } else {
-    const f = footer(`<button class="btn ghost" id="toCur">Revenir à la manche en cours (${game.rounds.length})</button>`);
+    const f = footer(`<button class="btn ghost" id="toCur">${T("Revenir à la manche en cours","Back to the current round")} (${game.rounds.length})</button>`);
     f.querySelector("#toCur").onclick = () => { game.viewRound = null; save(); render(); };
   }
 }
@@ -2053,8 +2075,8 @@ function historyTable(game, ri, scoring){
   if(game.rounds.length < 1) return "";
   const ids = game.order;
   const trumpCol = game.rounds.some(r => r.trump);
-  const sym = k => { const s = SUITS.find(x=>x[0]===k); return s ? (k==="N"?"SA":`<span style="color:${s[2]?"#d23a2b":"inherit"}">${s[1]}</span>`) : ""; };
-  const head = `<tr><th>M.</th><th>Cartes</th>${trumpCol?"<th>Atout</th>":""}${ids.map(id=>`<th>${esc(byId(id).name)}</th>`).join("")}</tr>`;
+  const sym = k => { const s = SUITS.find(x=>x[0]===k); return s ? (k==="N"?T("SA","NT"):`<span style="color:${s[2]?"#d23a2b":"inherit"}">${s[1]}</span>`) : ""; };
+  const head = `<tr><th>${T("M.","R.")}</th><th>${T("Cartes","Cards")}</th>${trumpCol?`<th>${T("Atout","Trump")}</th>`:""}${ids.map(id=>`<th>${esc(byId(id).name)}</th>`).join("")}</tr>`;
   const rows = game.rounds.map((r,i) => {
     const sel = i===ri ? ` style="background:var(--accent-soft)"` : "";
     return `<tr data-round="${i}"${sel}><td><b>${i+1}</b></td><td>${r.cards}</td>${trumpCol?`<td>${sym(r.trump)}</td>`:""}${ids.map(id => {
@@ -2068,21 +2090,21 @@ function historyTable(game, ri, scoring){
   if(scoring){
     const tot = scoreTotals(game);
     return `<table class="hist">${head}${rows}<tr><td colspan="${trumpCol?3:2}"><b>Total</b></td>${ids.map(id=>`<td><b>${tot[id]}</b></td>`).join("")}</tr></table>
-    <p class="muted small" style="margin:8px 0 0">Annonce/plis, puis points. En rouge : le donneur. Touche une ligne pour la revoir ou la corriger.</p>`;
+    <p class="muted small" style="margin:8px 0 0">${T("Annonce/plis, puis points. En rouge : le donneur. Touche une ligne pour la revoir ou la corriger.","Bid/tricks, then points. In red: the dealer. Tap a row to review or correct it.")}</p>`;
   }
   return `<table class="hist">${head}${rows}</table>
-    <p class="muted small" style="margin:8px 0 0">En rouge : le donneur. Touche une ligne pour la revoir ou la corriger.</p>`;
+    <p class="muted small" style="margin:8px 0 0">${T("En rouge : le donneur. Touche une ligne pour la revoir ou la corriger.","In red: the dealer. Tap a row to review or correct it.")}</p>`;
 }
 
 function gameMenu(gid){
   const game = getGame(gid), G = GAMES[gid];
   const canUndo = G.kind === "darts" ? !!(game.d && (game.d.log.length || game.d.darts.length)) : G.kind === "yams" ? (game.y && game.y.log.length > 0) : G.kind === "flip" ? (game.f && game.f.rounds.length > 0) : game.rounds.length >= 2;
   document.getElementById("dlgBody").innerHTML = `
-    <p style="margin:0 0 14px;font-weight:700">Options de la partie</p>
-    ${G.kind === "bid" ? `<button class="btn soft block" data-m="order" style="margin-bottom:8px">Modifier l'ordre / les joueurs</button>` : ""}
-    <button class="btn soft block" data-m="undo" style="margin-bottom:8px" ${canUndo?"":"disabled"}>${G.kind==="yams"?"Annuler le dernier score":G.kind==="darts"?"Annuler la dernière fléchette":G.kind==="flip"?"Rouvrir la dernière manche":"Supprimer la dernière manche"}</button>
-    <button class="btn ghost block" data-m="new" style="margin-bottom:8px">Nouvelle partie</button>
-    <button class="btn block" data-m="close">Fermer</button>`;
+    <p style="margin:0 0 14px;font-weight:700">${T("Options de la partie","Game options")}</p>
+    ${G.kind === "bid" ? `<button class="btn soft block" data-m="order" style="margin-bottom:8px">${T("Modifier l'ordre / les joueurs","Change order / players")}</button>` : ""}
+    <button class="btn soft block" data-m="undo" style="margin-bottom:8px" ${canUndo?"":"disabled"}>${G.kind==="yams"?T("Annuler le dernier score","Undo last score"):G.kind==="darts"?T("Annuler la dernière fléchette","Undo last dart"):G.kind==="flip"?T("Rouvrir la dernière manche","Reopen last round"):T("Supprimer la dernière manche","Delete last round")}</button>
+    <button class="btn ghost block" data-m="new" style="margin-bottom:8px">${T("Nouvelle partie","New game")}</button>
+    <button class="btn block" data-m="close">${T("Fermer","Close")}</button>`;
   dlg.querySelectorAll("[data-m]").forEach(b => b.onclick = async () => {
     dlg.close();
     const m = b.dataset.m;
@@ -2094,10 +2116,10 @@ function gameMenu(gid){
     } else if(m === "undo"){
       if(G.kind === "yams"){ yamsUndo(game); save(); render(); return; }
       if(G.kind === "darts"){ dartsUndo(game); save(); render(); return; }
-      if(G.kind === "flip"){ if(await confirmBox("Annuler la dernière manche validée ?", "Annuler")){ game.f.cur = game.f.rounds.pop(); game.f.over = false; save(); render(); } return; }
-      if(await confirmBox("Supprimer la dernière manche ?", "Supprimer")){ game.rounds.pop(); game.viewRound=null; save(); render(); }
+      if(G.kind === "flip"){ if(await confirmBox(T("Annuler la dernière manche validée ?","Undo the last confirmed round?"), T("Annuler","Undo"))){ game.f.cur = game.f.rounds.pop(); game.f.over = false; save(); render(); } return; }
+      if(await confirmBox(T("Supprimer la dernière manche ?","Delete the last round?"), T("Supprimer","Delete"))){ game.rounds.pop(); game.viewRound=null; save(); render(); }
     } else if(m === "new"){
-      if(await confirmBox("Commencer une nouvelle partie ? La partie actuelle sera effacée.", "Nouvelle partie")){
+      if(await confirmBox(T("Commencer une nouvelle partie ? La partie actuelle sera effacée.","Start a new game? The current game will be deleted."), T("Nouvelle partie","New game"))){
         game.rounds = []; game.started = false; game.viewRound = null; game._resume = false; game.y = null; game.f = null; game.d = null; save(); render();
       }
     }
@@ -2131,7 +2153,7 @@ function showBidTable(items, title, sub){
   const tiles = items.map((it, i) => {
     const l = L[i], src = srcs[i] || { left:W/2-23, top:H/2-23, width:46, height:46 };
     const el = document.createElement("div"); el.className = "bttile" + (it.dealer ? " dealer" : "");
-    el.innerHTML = `<div class="btin" style="transform:rotate(${l.flip ? 180 : 0}deg)"><span class="btname">${esc(it.name)}</span><span class="btnum">${it.v}</span>${it.dealer ? `<span class="btdeal">donneur</span>` : ""}</div>`;
+    el.innerHTML = `<div class="btin" style="transform:rotate(${l.flip ? 180 : 0}deg)"><span class="btname">${esc(it.name)}</span><span class="btnum">${it.v}</span>${it.dealer ? `<span class="btdeal">${T("donneur","dealer")}</span>` : ""}</div>`;
     Object.assign(el.style, { left:l.x+"px", top:l.y+"px", width:l.w+"px", height:l.h+"px" });
     ov.appendChild(el);
     const big = Math.min(l.h * .62, l.w * .62);
@@ -2238,15 +2260,15 @@ function dartsPlay(gid){
   const avg = id => D.thrown[id] ? (D.scored[id] / D.thrown[id] * 3).toFixed(1) : "–";
   const co = !isBust && left > 0 && left <= 170 ? CHECKOUT(left, o.dout, 3 - D.darts.length) : null;
 
-  const board = `<div class="card dboard" data-k="dboard">${ch("trophy","Tableau", `${o.start}${o.dout?" · double sortie":""}`,"mustard")}
+  const board = `<div class="card dboard" data-k="dboard">${ch("trophy",T("Tableau","Scoreboard"), `${o.start}${o.dout?T(" · double sortie"," · double out"):""}`,"mustard")}
     ${game.order.map(id => `<div class="rankrow row ${id===pid&&!D.winner?"cur":""}" data-id="${id}" style="padding:8px 6px">
-      <b style="flex:1">${esc(byId(id).name)}</b><span class="muted small" style="flex:none">moy. ${avg(id)}${D.legs[id]?` · ${D.legs[id]} manche${D.legs[id]>1?"s":""}`:""}</span>
+      <b style="flex:1">${esc(byId(id).name)}</b><span class="muted small" style="flex:none">${T("moy.","avg")} ${avg(id)}${D.legs[id]?` · ${D.legs[id]} ${T("manche","leg")}${D.legs[id]>1?"s":""}`:""}</span>
       <b style="flex:none;font-size:22px;min-width:52px;text-align:right;font-family:Fredoka,sans-serif">${id===pid&&!D.winner?left<0?before:left:D.rem[id]}</b></div>`).join("")}</div>`;
 
   if(D.winner){
-    view.innerHTML = `<div class="card center"><div style="font-size:40px">🎯</div><div style="font-size:21px;font-weight:800">${esc(byId(D.winner).name)} gagne la manche !</div>
-      <p class="muted">Moyenne : ${avg(D.winner)} points par volée</p></div>${board}`;
-    const f = footer(`<button class="btn" id="again">Manche suivante</button>`);
+    view.innerHTML = `<div class="card center"><div style="font-size:40px">🎯</div><div style="font-size:21px;font-weight:800">${T(`${esc(byId(D.winner).name)} gagne la manche !`, `${esc(byId(D.winner).name)} wins the leg!`)}</div>
+      <p class="muted">${T(`Moyenne : ${avg(D.winner)} points par volée`, `Average: ${avg(D.winner)} points per visit`)}</p></div>${board}`;
+    const f = footer(`<button class="btn" id="again">${T("Manche suivante","Next leg")}</button>`);
     f.querySelector("#again").onclick = () => { dartsNewLeg(game, (D.first + 1) % n); save(); sfx.pop(); render(); };
     return;
   }
@@ -2254,18 +2276,18 @@ function dartsPlay(gid){
   const mul = D.mul || 1;
   view.innerHTML = `
     <div class="card" data-k="dthrow">
-      <div class="dhead"><div><span class="muted small">Au tour de</span><div style="font-size:24px;font-weight:800;font-family:Fredoka,sans-serif">${esc(byId(pid).name)}</div></div>
+      <div class="dhead"><div><span class="muted small">${T("Au tour de","Turn of")}</span><div style="font-size:24px;font-weight:800;font-family:Fredoka,sans-serif">${esc(byId(pid).name)}</div></div>
         <div class="rem ${isBust?"bust":""}">${isBust ? "Bust" : left}</div></div>
       <div class="dslots">${[0,1,2].map(i => `<div class="dslot ${D.darts[i]?"on":""}">${D.darts[i] ? dartLbl(D.darts[i]) : "–"}</div>`).join("")}<div class="dslot sum">${volley}</div></div>
-      ${co ? `<div class="dout">Finish : ${co.map(dartLbl).join(" · ")}</div>` : ""}
+      ${co ? `<div class="dout">Finish${COLON()}${co.map(dartLbl).join(" · ")}</div>` : ""}
     </div>
     <div class="card" data-k="dpad">
-      <div class="dmul">${[[1,"Simple"],[2,"Double"],[3,"Triple"]].map(([m,l]) => `<button data-mul="${m}" class="${mul===m?"on":""}">${l}</button>`).join("")}</div>
+      <div class="dmul">${[[1,T("Simple","Single")],[2,"Double"],[3,"Triple"]].map(([m,l]) => `<button data-mul="${m}" class="${mul===m?"on":""}">${l}</button>`).join("")}</div>
       <div class="dpad">${Array.from({length:20},(_,i)=>`<button class="chip" data-dv="${i+1}">${i+1}</button>`).join("")}
         <button class="chip" data-dv="25" ${mul===3?"disabled":""}>${mul===2?"Bull":"25"}</button>
         <button class="chip" data-dv="0">0</button>
         <button class="chip" id="dBack">⌫</button>
-        <button class="chip wide2" id="dNext">Volée ›</button></div>
+        <button class="chip wide2" id="dNext">${T("Volée ›","Next ›")}</button></div>
     </div>${board}`;
 
   const commit = () => {
@@ -2276,7 +2298,7 @@ function dartsPlay(gid){
     D.thrown[pid] += D.darts.length; if(!bust){ D.scored[pid] += vb; D.rem[pid] = l; }
     D.darts = []; D.mul = 1;
     if(win){ D.winner = pid; D.legs[pid]++; sfx.ping(); if(navigator.vibrate) try{ navigator.vibrate([60,40,120]); }catch(e){} }
-    else { D.turn++; bust ? (sfx.clack(), toast("Bust ! La volée ne compte pas")) : sfx.pop(); if(n > 1) setTimeout(() => toast(`Au tour de ${byId(game.order[D.turn % n]).name}`), bust ? 900 : 0); }
+    else { D.turn++; bust ? (sfx.clack(), toast(T("Bust ! La volée ne compte pas","Bust! This visit doesn't count"))) : sfx.pop(); if(n > 1) setTimeout(() => toast(`${T("Au tour de","Turn of")} ${byId(game.order[D.turn % n]).name}`), bust ? 900 : 0); }
     save(); render();
   };
   let busy = false;
@@ -2321,30 +2343,30 @@ function flipPlay(gid){
   document.getElementById("menuBtn").onclick = () => gameMenu(gid);
   const tot = flipTotals(game);
   const rank = [...game.order].sort((a,b) => G.low ? tot[a]-tot[b] : tot[b]-tot[a]);
-  const rankCard = `<div class="card" data-k="frank">${ch("trophy","Classement",G.low ? `fin à ${target} ${G.unit}` : `objectif ${target}`,"mustard")}${rank.map((id,k)=>
+  const rankCard = `<div class="card" data-k="frank">${ch("trophy",T("Classement","Standings"),G.low ? T(`fin à ${target} ${G.unit}`, `ends at ${target} ${G.unit}`) : T(`objectif ${target}`, `goal ${target}`),"mustard")}${rank.map((id,k)=>
     `<div class="rankrow" data-id="${id}" style="padding:6px 2px"><div class="row"><span class="seat" style="flex:none">${k+1}</span><b style="flex:1">${esc(byId(id).name)}</b><b style="flex:none;font-size:18px">${tot[id]}</b></div>
      <div class="pbar ${G.low?"low":""}"><i style="width:${Math.min(100, tot[id]/target*100)}%"></i></div></div>`).join("")}</div>`;
-  const hist = F.rounds.length ? `<div class="card" data-k="fhist">${ch("history","Manches","","plain")}<div class="histwrap"><table class="hist"><tr><th>M.</th>${game.order.map(id=>`<th>${esc(byId(id).name)}</th>`).join("")}</tr>
+  const hist = F.rounds.length ? `<div class="card" data-k="fhist">${ch("history",T("Manches","Rounds"),"","plain")}<div class="histwrap"><table class="hist"><tr><th>${T("M.","R.")}</th>${game.order.map(id=>`<th>${esc(byId(id).name)}</th>`).join("")}</tr>
     ${F.rounds.map((r,i)=>`<tr><td>${i+1}</td>${game.order.map(id=>{const e=r[id];return `<td style="${e&&e.bust?"color:var(--error)":""}">${e&&e.bust?"💥":flipScore(e)}${e&&e.n&&e.n.length>=7?" ⭐":""}</td>`;}).join("")}</tr>`).join("")}</table></div></div>` : "";
 
   if(F.over){
     const top = tot[rank[0]], winners = rank.filter(id => tot[id] === top).map(id => esc(byId(id).name));
-    view.innerHTML = `<div class="card center"><div style="font-size:40px">🏆</div><div style="font-size:21px;font-weight:800">${winners.length>1?`Égalité : ${winners.join(" et ")}`:`${winners[0]} gagne`} avec ${top} ${G.unit}</div></div>${rankCard}${hist}`;
-    const f = footer(`<button class="btn" id="again">Nouvelle partie</button>`);
+    view.innerHTML = `<div class="card center"><div style="font-size:40px">🏆</div><div style="font-size:21px;font-weight:800">${winners.length>1?T(`Égalité : ${winners.join(" et ")}`, `Tie: ${winners.join(" and ")}`):T(`${winners[0]} gagne`, `${winners[0]} wins`)} ${T("avec","with")} ${top} ${G.unit}</div></div>${rankCard}${hist}`;
+    const f = footer(`<button class="btn" id="again">${T("Nouvelle partie","New game")}</button>`);
     f.querySelector("#again").onclick = () => { game.f = { rounds:[], cur:{} }; save(); render(); };
     return;
   }
 
   const cur = F.cur;
   view.innerHTML = `
-    <div class="card" data-k="fround">${ch("cards", `Manche ${F.rounds.length+1}`, G.low ? "têtes ramassées" : "score de chacun", "g")}
+    <div class="card" data-k="fround">${ch("cards", `${T("Manche","Round")} ${F.rounds.length+1}`, G.low ? T("têtes ramassées","bulls taken") : T("score de chacun","everyone's score"), "g")}
       ${game.order.map((id,k) => {
         const e = cur[id] || {};
         return `<div class="fs ${e.bust?"bust":""}" data-fs="${id}">
           <span class="seat">${k+1}</span>
           <span class="who"><b>${esc(byId(id).name)}</b><span class="tot" data-tot>total ${tot[id]}${e.v?` → ${tot[id]+e.v}`:""}</span></span>
-          <input class="fin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="0" value="${e.bust?"":(e.v ?? "")}" ${e.bust?"disabled":""} aria-label="Score de ${esc(byId(id).name)}">
-          ${G.bust ? `<button class="chip bustb ${e.bust?"sel":""}" data-bust>Sauté</button>` : ""}
+          <input class="fin" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="0" value="${e.bust?"":(e.v ?? "")}" ${e.bust?"disabled":""} aria-label="${T("Score de","Score of")} ${esc(byId(id).name)}">
+          ${G.bust ? `<button class="chip bustb ${e.bust?"sel":""}" data-bust>${T("Sauté","Bust")}</button>` : ""}
         </div>`;}).join("")}
       <p class="muted small" style="margin:10px 2px 0">${G.hint}</p>
     </div>${rankCard}${hist}`;
@@ -2368,11 +2390,11 @@ function flipPlay(gid){
     };
   });
 
-  const f = footer(`<button class="btn" id="valid">Valider la manche ${F.rounds.length+1} ›</button>`);
+  const f = footer(`<button class="btn" id="valid">${T("Valider la manche","Confirm round")} ${F.rounds.length+1} ›</button>`);
   f.querySelector("#valid").onclick = async () => {
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
     const empty = game.order.filter(id => { const e = cur[id]; return !e || (!e.bust && e.v == null); });
-    if(empty.length && !(await confirmBox(`Rien de noté pour ${empty.map(id=>`<b>${esc(byId(id).name)}</b>`).join(", ")} : on compte 0. Valider ?`, "Valider"))) return;
+    if(empty.length && !(await confirmBox(T(`Rien de noté pour ${empty.map(id=>`<b>${esc(byId(id).name)}</b>`).join(", ")} : on compte 0. Valider ?`, `Nothing entered for ${empty.map(id=>`<b>${esc(byId(id).name)}</b>`).join(", ")}: counting 0. Confirm?`), T("Valider","Confirm")))) return;
     const r = {}; game.order.forEach(id => r[id] = cur[id] && (cur[id].bust || cur[id].v != null) ? cur[id] : { v:0, bust:false });
     F.rounds.push(r); F.cur = {};
     const t = flipTotals(game);
@@ -2386,20 +2408,20 @@ function flipPlay(gid){
    YAHTZEE (Yams) — 5 dés, 3 lancers par tour, feuille de score
    ============================================================ */
 const YCATS = [
-  {k:"1", n:"As",        h:"total des 1", up:true},
-  {k:"2", n:"Deux",      h:"total des 2", up:true},
-  {k:"3", n:"Trois",     h:"total des 3", up:true},
-  {k:"4", n:"Quatre",    h:"total des 4", up:true},
-  {k:"5", n:"Cinq",      h:"total des 5", up:true},
-  {k:"6", n:"Six",       h:"total des 6", up:true},
-  {k:"b3", n:"Brelan",        h:"3 identiques · somme des dés"},
-  {k:"b4", n:"Carré",         h:"4 identiques · somme des dés"},
-  {k:"fh", n:"Full",          h:"3 + 2 identiques · 25"},
-  {k:"ps", n:"Petite suite",  h:"4 qui se suivent · 30"},
-  {k:"gs", n:"Grande suite",  h:"5 qui se suivent · 40"},
-  {k:"y",  n:"Yahtzee",       h:"5 identiques · 50"},
-  {k:"ch", n:"Chance",        h:"somme des dés"},
-];
+  {k:"1", fr:["As","total des 1"],     en:["Aces","total of 1s"], up:true},
+  {k:"2", fr:["Deux","total des 2"],   en:["Twos","total of 2s"], up:true},
+  {k:"3", fr:["Trois","total des 3"],  en:["Threes","total of 3s"], up:true},
+  {k:"4", fr:["Quatre","total des 4"], en:["Fours","total of 4s"], up:true},
+  {k:"5", fr:["Cinq","total des 5"],   en:["Fives","total of 5s"], up:true},
+  {k:"6", fr:["Six","total des 6"],    en:["Sixes","total of 6s"], up:true},
+  {k:"b3", fr:["Brelan","3 identiques · somme des dés"],  en:["Three of a kind","3 the same · sum of dice"]},
+  {k:"b4", fr:["Carré","4 identiques · somme des dés"],   en:["Four of a kind","4 the same · sum of dice"]},
+  {k:"fh", fr:["Full","3 + 2 identiques · 25"],           en:["Full house","3 + 2 the same · 25"]},
+  {k:"ps", fr:["Petite suite","4 qui se suivent · 30"],   en:["Small straight","4 in a row · 30"]},
+  {k:"gs", fr:["Grande suite","5 qui se suivent · 40"],   en:["Large straight","5 in a row · 40"]},
+  {k:"y",  fr:["Yahtzee","5 identiques · 50"],            en:["Yahtzee","5 the same · 50"]},
+  {k:"ch", fr:["Chance","somme des dés"],                 en:["Chance","sum of dice"]},
+].map(c => Object.assign(c, { get n(){ return T(c.fr[0], c.en[0]); }, get h(){ return T(c.fr[1], c.en[1]); } }));
 function yScore(k, dice){
   const c = [0,0,0,0,0,0,0]; dice.forEach(v => c[v]++);
   const sum = dice.reduce((a,b)=>a+b,0), mx = Math.max(...c);
@@ -2432,7 +2454,7 @@ function yamsUndo(game){
   delete sc[last.k];
   if(last.yb) sc.yb = (sc.yb||1) - 1;
   y.turn = last.turn; y.dice = last.dice; y.held = [false,false,false,false,false]; y.rolls = last.rolls;
-  toast("Dernier score annulé");
+  toast(T("Dernier score annulé","Last score undone"));
 }
 
 /* « Mes dés » : on choisit directement le score de la case, parmi les valeurs possibles */
@@ -2444,13 +2466,13 @@ function yManualPick(c, sc, commit){
   else { vals = [0]; for(let v = 5; v <= 30; v++) vals.push(v); }
   const canBonus = sc.y === 50 && c.k !== "y";
   let bonus = false;
-  const label = v => fixed ? (v ? `Réussi · ${v}` : "Barrer · 0") : (c.up && v ? `${v}<small style="display:block;font-size:11px;opacity:.7;font-weight:600">${v/(+c.k)} dé${v/(+c.k)>1?"s":""}</small>` : String(v));
+  const label = v => fixed ? (v ? `${T("Réussi","Made")} · ${v}` : `${T("Barrer","Scratch")} · 0`) : (c.up && v ? `${v}<small style="display:block;font-size:11px;opacity:.7;font-weight:600">${v/(+c.k)} ${T("dé","di")}${v/(+c.k)>1?T("s","ce"):T("","e")}</small>` : String(v));
   document.getElementById("dlgBody").innerHTML = `
     <p style="margin:0 0 2px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${c.n}</p>
-    <p class="muted small" style="margin:0 0 12px">${c.h}${!fixed && !c.up ? " · 0 pour barrer" : ""}</p>
+    <p class="muted small" style="margin:0 0 12px">${c.h}${!fixed && !c.up ? T(" · 0 pour barrer"," · 0 to scratch") : ""}</p>
     <div class="ypick ${fixed?"two":""}">${vals.map(v => `<button class="chip" data-v="${v}" style="${c.up&&v?"height:56px;line-height:1.1":""}">${label(v)}</button>`).join("")}</div>
-    ${canBonus ? `<label class="ybonus">Encore un Yahtzee ? +100<input type="checkbox" id="yb" style="width:22px;height:22px;accent-color:var(--g)"></label>` : ""}
-    <button class="btn ghost block" data-x>Annuler</button>`;
+    ${canBonus ? `<label class="ybonus">${T("Encore un Yahtzee ? +100","Another Yahtzee? +100")}<input type="checkbox" id="yb" style="width:22px;height:22px;accent-color:var(--g)"></label>` : ""}
+    <button class="btn ghost block" data-x>${T("Annuler","Cancel")}</button>`;
   dlg.querySelector("[data-x]").onclick = () => dlg.close();
   const cb = dlg.querySelector("#yb"); if(cb) cb.onchange = () => { bonus = cb.checked; sfx.tap(); };
   dlg.querySelectorAll("[data-v]").forEach(b => b.onclick = () => { dlg.close(); commit(c.k, +b.dataset.v, bonus); });
@@ -2468,7 +2490,7 @@ function yamsPlay(gid){
   const canScore = y.manual || y.rolls > 0;
 
   // tableau des scores
-  const head = `<tr><th>Catégorie</th>${game.order.map(id=>`<th class="${id===pid&&!done?"cur":""}">${esc(byId(id).name)}</th>`).join("")}</tr>`;
+  const head = `<tr><th>${T("Catégorie","Category")}</th>${game.order.map(id=>`<th class="${id===pid&&!done?"cur":""}">${esc(byId(id).name)}</th>`).join("")}</tr>`;
   const cell = (id, c) => {
     const v = y.scores[id][c.k];
     if(v != null) return `<td class="${v===0?"zero":""} ${id===pid&&!done?"cur":""}">${v}</td>`;
@@ -2480,32 +2502,32 @@ function yamsPlay(gid){
   const rowsLow = YCATS.filter(c=>!c.up).map(c => `<tr><td class="catname">${c.n}<small>${c.h}</small></td>${game.order.map(id=>cell(id,c)).join("")}</tr>`).join("");
   const tot = id => yTotals(y.scores[id]);
   const sheet = `<table class="ysheet">${head}${rowsUp}
-    <tr class="sub"><td>Sous-total <small class="muted">(bonus 35 dès 63)</small></td>${game.order.map(id=>{const t=tot(id);return `<td>${t.up}${t.bonus?" +35":""}</td>`;}).join("")}</tr>
+    <tr class="sub"><td>${T("Sous-total","Subtotal")} <small class="muted">${T("(bonus 35 dès 63)","(35 bonus from 63)")}</small></td>${game.order.map(id=>{const t=tot(id);return `<td>${t.up}${t.bonus?" +35":""}</td>`;}).join("")}</tr>
     ${rowsLow}
-    <tr class="sub"><td>Prime Yahtzee <small class="muted">(+100 par Yahtzee en plus)</small></td>${game.order.map(id=>`<td>${tot(id).yb||""}</td>`).join("")}</tr>
+    <tr class="sub"><td>${T("Prime Yahtzee","Yahtzee bonus")} <small class="muted">${T("(+100 par Yahtzee en plus)","(+100 per extra Yahtzee)")}</small></td>${game.order.map(id=>`<td>${tot(id).yb||""}</td>`).join("")}</tr>
     <tr class="tot"><td>Total</td>${game.order.map(id=>`<td>${tot(id).total}</td>`).join("")}</tr></table>`;
 
   if(done){
     const rank = [...game.order].sort((a,b)=>tot(b).total - tot(a).total);
     view.innerHTML = `<div class="card center"><div style="font-size:40px">🏆</div>
-      <div class="big" style="font-size:22px;font-weight:800">${esc(byId(rank[0]).name)} gagne avec ${tot(rank[0]).total} points</div>
+      <div class="big" style="font-size:22px;font-weight:800">${T(`${esc(byId(rank[0]).name)} gagne avec ${tot(rank[0]).total} points`, `${esc(byId(rank[0]).name)} wins with ${tot(rank[0]).total} points`)}</div>
       <p class="muted">${rank.slice(1).map((id,i)=>`${i+2}. ${esc(byId(id).name)} · ${tot(id).total}`).join("<br>")}</p></div>
       <div class="card histwrap">${sheet}</div>`;
-    const f = footer(`<button class="btn" id="again">Nouvelle partie</button>`);
+    const f = footer(`<button class="btn" id="again">${T("Nouvelle partie","New game")}</button>`);
     f.querySelector("#again").onclick = () => { yamsStart(game); save(); render(); };
     return;
   }
 
   view.innerHTML = `
     <div class="card ydock" data-k="ydice">
-      ${ch("casino", `Au tour de ${esc(byId(pid).name)}`, "", "g")}
-      <div class="seg"><button data-mode="0" class="${y.manual?"":"on"}">Dés de l'app</button><button data-mode="1" class="${y.manual?"on":""}">Mes dés</button></div>
+      ${ch("casino", `${T("Au tour de","Turn of")} ${esc(byId(pid).name)}`, "", "g")}
+      <div class="seg"><button data-mode="0" class="${y.manual?"":"on"}">${T("Dés de l'app","App dice")}</button><button data-mode="1" class="${y.manual?"on":""}">${T("Mes dés","My dice")}</button></div>
       ${y.manual ? "" : `<div class="dicezone yrow" id="dz"></div>`}
       <p class="center muted small" style="margin:${y.manual?"14px":"0"} 0 6px">${y.manual
-        ? "Lance tes dés, puis touche la case « + » à remplir dans la feuille."
-        : (y.rolls === 0 ? "Lance les dés." : y.rolls < 3 ? "Touche les dés à garder, puis relance." : "Plus de relance : choisis une case.")}</p>
+        ? T("Lance tes dés, puis touche la case « + » à remplir dans la feuille.","Roll your dice, then tap the “+” box to fill in on the sheet.")
+        : (y.rolls === 0 ? T("Lance les dés.","Roll the dice.") : y.rolls < 3 ? T("Touche les dés à garder, puis relance.","Tap the dice to keep, then roll again.") : T("Plus de relance : choisis une case.","No rolls left: pick a box."))}</p>
     </div>
-    <div class="card" data-k="ysheet">${ch("trophy","Feuille de score","","mustard")}<div class="histwrap">${sheet}</div></div>`;
+    <div class="card" data-k="ysheet">${ch("trophy",T("Feuille de score","Score sheet"),"","mustard")}<div class="histwrap">${sheet}</div></div>`;
 
   const dz = document.getElementById("dz");
   // les 5 dés tiennent toujours sur une ligne, et la carte des dés reste collée sous l'en-tête
@@ -2520,10 +2542,10 @@ function yamsPlay(gid){
   const commit = (k, v, isY) => {
     y.log.push({ id:pid, k, turn:y.turn, dice:[...y.dice], rolls:y.rolls, yb:isY });
     sc[k] = v;
-    if(isY){ sc.yb = (sc.yb||0) + 1; toast("Prime Yahtzee +100 !"); }
+    if(isY){ sc.yb = (sc.yb||0) + 1; toast(T("Prime Yahtzee +100 !","Yahtzee bonus +100!")); }
     y.turn++; y.rolls = 0; y.held = [false,false,false,false,false];
     sfx.pop(); save(); render();
-    if(game.order.length > 1) toast(`Au tour de ${byId(game.order[y.turn % n]).name}`);
+    if(game.order.length > 1) toast(`${T("Au tour de","Turn of")} ${byId(game.order[y.turn % n]).name}`);
   };
   if(y.manual){
     view.querySelectorAll("[data-cat]").forEach(td => td.onclick = () => yManualPick(YCATS.find(x=>x.k===td.dataset.cat), sc, commit));
@@ -2532,17 +2554,17 @@ function yamsPlay(gid){
   view.querySelectorAll("[data-cat]").forEach(td => td.onclick = async () => {
     const k = td.dataset.cat, v = yScore(k, y.dice);
     const c = YCATS.find(x=>x.k===k);
-    if(v === 0 && !(await confirmBox(`Mettre <b>0</b> en ${c.n} ?`, "Barrer"))) return;
+    if(v === 0 && !(await confirmBox(T(`Mettre <b>0</b> en ${c.n} ?`, `Score <b>0</b> in ${c.n}?`), T("Barrer","Scratch")))) return;
     const isY = yScore("y", y.dice) === 50 && sc.y === 50;
     commit(k, v, isY);
   });
 
   if(!y.manual){
-    const f = footer(`<button class="btn" id="rollBtn" ${y.rolls>=3?"disabled":""}>🎲 ${y.rolls===0?"Lancer":"Relancer"} (${3-y.rolls} restant${3-y.rolls>1?"s":""})</button>`);
+    const f = footer(`<button class="btn" id="rollBtn" ${y.rolls>=3?"disabled":""}>🎲 ${y.rolls===0?T("Lancer","Roll"):T("Relancer","Reroll")} (${3-y.rolls} ${T("restant","left")}${3-y.rolls>1?T("s",""):""})</button>`);
     let busy = false;
     f.querySelector("#rollBtn").onclick = () => {
       if(busy || y.rolls >= 3) return; busy = true;
-      if(y.held.every(Boolean)){ toast("Tous les dés sont gardés"); busy = false; return; }
+      if(y.held.every(Boolean)){ toast(T("Tous les dés sont gardés","All dice are held")); busy = false; return; }
       y.dice = y.dice.map((v,i) => y.held[i] ? v : rollValue(6));
       y.rolls++;
       sfx.toss(y.held.filter(h=>!h).length);
