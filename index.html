@@ -673,6 +673,39 @@
     #app,.footer .inner{max-width:960px}
     .games,.games.many{grid-template-columns:repeat(4,1fr)}
   }
+  /* Chrono plein écran */
+  .chrono{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;
+    background:color-mix(in srgb,var(--tertiary) 88%,#000);color:#fff;-webkit-user-select:none;user-select:none;animation:chin .25s ease-out}
+  .chrono[data-ph=run]{background:color-mix(in srgb,var(--g) 92%,#000)}
+  .chrono[data-ph=end]{background:#8f1d10}
+  @keyframes chin{from{opacity:0}}
+  .chlabel{font-family:"Fredoka",sans-serif;font-size:clamp(24px,7vw,44px);font-weight:600;min-height:1.2em;opacity:.9}
+  .chnum{position:relative;z-index:1;font-family:"Fredoka",sans-serif;font-weight:700;font-size:min(46vw,46vh);line-height:1;text-shadow:0 8px 0 rgba(0,0,0,.2)}
+  .chrono[data-ph=end] .chnum{font-size:min(22vw,22vh)}
+  .chnum.pop{animation:chpop .35s cubic-bezier(.34,1.56,.64,1)}
+  @keyframes chpop{from{transform:scale(.6);opacity:.3}}
+  .chring{position:absolute;width:min(86vw,70vh);height:min(86vw,70vh);transform:rotate(-90deg);pointer-events:none}
+  .chring circle{fill:none;stroke:rgba(255,255,255,.18);stroke-width:7}
+  .chring .arc{stroke:#fff;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100;opacity:0}
+  .chrono[data-ph=run] .arc{opacity:1}
+  .chfoot{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 28px);left:0;right:0;text-align:center;font-weight:700;opacity:.85}
+  .chfoot .btn{background:#fff;color:#8f1d10;box-shadow:0 4px 0 rgba(0,0,0,.3);text-shadow:none}
+  .chronob{flex:1;font-size:20px;min-height:58px}
+  /* colonne d'actions verticale à droite (Pili Pili) */
+  :root{--appw:560px}
+  body.hasside main{padding-right:70px}
+  body.hasside .bid .chips{flex-wrap:nowrap;gap:5px}
+  body.hasside .bid .chips .chip{flex:1 1 0;min-width:0;max-width:56px;padding:0}
+  .footer.side{left:auto;top:calc(env(safe-area-inset-top) + 76px);bottom:calc(env(safe-area-inset-bottom) + 14px);right:max(8px, calc((100vw - var(--appw)) / 2 + 10px));width:54px;align-items:stretch;background:none}
+  .footer.side .inner{display:flex;flex-direction:column;gap:12px;padding:0;width:54px;height:100%;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .footer.side .inner::before{display:none}
+  .footer.side .inner{animation-name:riseside}
+  @keyframes riseside{from{transform:translateX(40px);opacity:0}}
+  .footer.side .btn{writing-mode:vertical-rl;text-orientation:mixed;min-height:0;width:54px;padding:16px 0;border-radius:18px;font-size:18px;white-space:nowrap}
+  .footer.side #nextBtn{flex:2}
+  .footer.side #endWin{flex:1;font-size:15px}
+  @media (min-width:700px) and (min-height:600px){ :root{--appw:780px} }
+  @media (min-width:1000px) and (min-height:600px){ :root{--appw:960px} }
 </style>
 </head>
 <body>
@@ -747,6 +780,7 @@ Object.assign(ICONS, {
   chat:"M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z",
   check:"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
   trophy:"M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z",
+  timer:"M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z",
   history:"M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
   tune:"M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
   cards:"M2.53 19.65l1.34.56v-9.03l-2.43 5.86c-.41 1.02.08 2.19 1.09 2.61zm19.5-3.7L17.07 3.98c-.31-.75-1.04-1.21-1.81-1.23-.26 0-.53.04-.79.15L7.1 5.95c-.75.31-1.21 1.03-1.23 1.8-.01.27.04.54.15.8l4.96 11.97c.31.76 1.05 1.22 1.83 1.23.26 0 .52-.05.77-.15l7.36-3.05c1.02-.42 1.51-1.59 1.09-2.6zM7.88 8.75c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1zm-2 11c0 1.1.9 2 2 2h1.45l-3.45-8.34v6.34z",
@@ -773,7 +807,7 @@ function back(){
 }
 backBtn.onclick = () => back();
 // utilisé par l'enveloppe Android pour le bouton retour physique
-window.androidBack = () => { if(window.closeBidTable && closeBidTable()) return true; if(dlg.open){ dlg.close(); return true; } return back(); };
+window.androidBack = () => { if(window.closeChrono && closeChrono()) return true; if(window.closeBidTable && closeBidTable()) return true; if(dlg.open){ dlg.close(); return true; } return back(); };
 
 /* Rendu : à chaque mise à jour sur le même écran, on anime les différences
    (cartes qui s'agrandissent, puces qui apparaissent, couleurs qui glissent). */
@@ -892,14 +926,16 @@ function toast(msg){
   t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 1800);
 }
-function footer(html){
+function footer(html, side){
   footerStale = false;
   let f = document.getElementById("footer");
   if(!f){ f = document.createElement("div"); f.id="footer"; f.className="footer"; f.innerHTML = `<div class="inner"></div>`; document.body.appendChild(f); }
   f.firstChild.innerHTML = html;
+  // side = colonne verticale à droite (Pili Pili) au lieu de la barre du bas
+  f.classList.toggle("side", !!side); document.body.classList.toggle("hasside", !!side);
   return f;
 }
-function closeFooter(){ const f = document.getElementById("footer"); if(f) f.remove(); }
+function closeFooter(){ const f = document.getElementById("footer"); if(f) f.remove(); document.body.classList.remove("hasside"); }
 
 const dlg = document.getElementById("dlg");
 function confirmBox(msg, okLabel){
@@ -1051,6 +1087,10 @@ const sfx = (() => {
   return {
     unlock(){ if(on()) ac(); },
     tap(){ if(on()) tone(660, .05, "triangle", .05); },
+    ding(){ if(!on()) return; tone(1046.5, .35, "sine", .22); tone(2093, .2, "sine", .05); },
+    dong(){ if(!on()) return; tone(784, .9, "sine", .26); tone(1568, .6, "sine", .08, .01); tone(523.25, .9, "triangle", .1); },
+    beat(){ if(!on()) return; tone(1200, .06, "triangle", .07); },
+    buzz(){ if(!on()) return; tone(220, .7, "sawtooth", .12); tone(330, .7, "square", .05); tone(659, .9, "sine", .15, .05); },
     tick(){ if(!on()) return; tone(1500, .03, "square", .05); noise(.02, 3000, .25); },
     ping(){ if(!on()) return; tone(1318.5, .9, "sine", .22); tone(1975.5, .7, "sine", .1, .06); tone(2637, .5, "sine", .05, .12); },
     /* impact d'un dé sur la table : clic aigu + résonance du plastique + petit choc sourd */
@@ -1450,7 +1490,7 @@ SCREENS.settings = () => {
       <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer parties, joueurs et historique","Delete games, players and history")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.25.0</p>`;
+    <p class="foot">Meepal - The board game companion · v2.26.0</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
@@ -1602,7 +1642,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.25.0</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.26.0</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -2487,6 +2527,8 @@ function gameRound(gid){
       ${G.score ? `<label class="switchrow" style="margin-top:12px"><span><b style="font-size:14px">${T("Interdire total = nombre de cartes","Forbid total = number of cards")}</b><small>${T("le dernier à annoncer ne peut pas faire tomber le compte juste","the last bidder cannot make the total come out exact")}</small></span><input type="checkbox" class="tgl" id="sumRule" ${r.sumRule?"checked":""}></label>` : ""}
     </div>
 
+    ${!G.score ? `<div class="card" data-k="chrono">${ch("timer", T("Chrono","Timer"), T("pour les cartes à temps","for timed cards"), "teal")}
+      <div class="row" style="gap:10px"><button class="btn soft chronob" data-chrono="3">⏱ 3 s</button><button class="btn soft chronob" data-chrono="5">⏱ 5 s</button></div></div>` : ""}
     ${scoring ? `<div class="card" data-k="tricks" style="${tricksOpen?"":"opacity:.5"}">
       ${ch("check",T("Plis réalisés","Tricks won"), tricksOpen ? T("à remplir en fin de manche","fill in at the end of the round") : T("après les annonces","after the bids"), "teal")}
       ${tricksOpen ? order.map(id => {
@@ -2499,7 +2541,7 @@ function gameRound(gid){
     <div class="card" data-k="rank">${ch("trophy",T("Classement","Standings"),"","mustard")}${[...game.order].sort((a,b)=>totals[b]-totals[a]).map((id,k)=>`<div class="row rankrow" data-id="${id}" style="padding:6px 2px"><span class="seat" style="flex:none">${k+1}</span><b>${esc(byId(id).name)}</b><b style="flex:none;font-size:18px">${totals[id]}</b></div>`).join("")}</div>` : ""}
 
     ${scoring ? `<div class="card" data-k="hist">${ch("history", T("Historique","History"), "", "plain")}<div class="histwrap">${historyTable(game, ri, scoring)}</div></div>` : ""}
-    ${!scoring ? `<button class="btn ghost block" id="endWin" style="margin-top:4px">🏆 ${T("Fin de partie : noter le gagnant","Game over: record the winner")}</button>` : ""}`;
+    ${!scoring && !isLast ? `<button class="btn ghost block" id="endWin" style="margin-top:4px">🏆 ${T("Fin de partie : noter le gagnant","Game over: record the winner")}</button>` : ""}`;
 
   document.getElementById("cMinus").onclick = () => { r.cards--; clampBids(r); save(); render(); };
   document.getElementById("cPlus").onclick = () => { r.cards++; save(); render(); };
@@ -2512,6 +2554,7 @@ function gameRound(gid){
     const open = () => { if(allSet && !sumBad) showBidTable(order.map(id => ({ id, name:byId(id).name, v:r.bids[id], dealer:id===r.dealer })), T(`Manche ${ri+1} · ${r.cards} carte${r.cards>1?"s":""}`, `Round ${ri+1} · ${r.cards} card${r.cards>1?"s":""}`), T(`${sum} annoncé${sum>1?"s":""} pour ${r.cards}`, `${sum} bid for ${r.cards}`));
       else toast(sumBad ? T("Le total des annonces est interdit","This bid total is not allowed") : T("Encode d'abord toutes les annonces","Enter all the bids first")); };
     const tb = document.getElementById("toTable"); if(tb) tb.onclick = open;
+    view.querySelectorAll("[data-chrono]").forEach(b => b.onclick = () => startChrono(+b.dataset.chrono));
     const zone = view.querySelector('[data-k="bids"]');
     let x0 = null, y0 = 0;
     zone.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive:true });
@@ -2557,7 +2600,10 @@ function gameRound(gid){
       }
     };
   } else if(isLast){
-    const f = footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}>${scoring && allSet && !sumBad && !complete ? T("Remplis les plis réalisés","Fill in the tricks won") : T("Manche suivante ›","Next round ›")}</button>`);
+    const f = !scoring
+      ? footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}>${T("Manche suivante ›","Next round ›")}</button><button class="btn ghost" id="endWin">🏆 ${T("Fin de partie","Game over")}</button>`, true)
+      : footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}>${scoring && allSet && !sumBad && !complete ? T("Remplis les plis réalisés","Fill in the tricks won") : T("Manche suivante ›","Next round ›")}</button>`);
+    const ew2 = f.querySelector("#endWin"); if(ew2) ew2.onclick = () => pickWinners(gid, game);
     f.querySelector("#nextBtn").onclick = () => {
       sfx.pop();
       const d = game.order.indexOf(r.dealer);
@@ -2742,6 +2788,48 @@ function showBidTable(items, title, sub){
   ov.addEventListener("touchend", e => { if(x0 != null && e.changedTouches[0].clientX - x0 > 70) close(); x0 = null; }, { passive:true });
   bidTable = { close };
 }
+/* ============================================================
+   CHRONO (Pili Pili) : décompte 3-2-1 (ding), « Partez ! » (dong), puis 3 ou 5 secondes, « Fini ! » (buzzer)
+   ============================================================ */
+let chrono = null;
+function startChrono(secs){
+  if(chrono) return;
+  sfx.unlock();
+  const ov = document.createElement("div"); ov.className = "chrono";
+  ov.innerHTML = `<div class="chlabel"></div><div class="chnum"></div><svg class="chring" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54"/><circle class="arc" cx="60" cy="60" r="54" pathLength="100"/></svg>
+    <div class="chfoot"><span>${T("Touche l'écran pour fermer","Tap the screen to close")}</span></div>`;
+  document.body.appendChild(ov);
+  const lab = ov.querySelector(".chlabel"), num = ov.querySelector(".chnum"), arc = ov.querySelector(".arc"), foot = ov.querySelector(".chfoot");
+  const timers = [];
+  const at = (ms, f) => timers.push(setTimeout(f, ms));
+  const pop = () => { num.classList.remove("pop"); void num.offsetWidth; num.classList.add("pop"); };
+  const vib = p => { if(navigator.vibrate) try{ navigator.vibrate(p); }catch(e){} };
+  let raf = 0;
+  const close = () => { timers.forEach(clearTimeout); cancelAnimationFrame(raf); ov.remove(); chrono = null; };
+  // décompte avant le départ
+  lab.textContent = T("Prêts ?","Ready?");
+  [3, 2, 1].forEach((n, i) => at(i * 1000, () => { num.textContent = n; ov.dataset.ph = "count"; pop(); sfx.ding(); vib(30); }));
+  at(3000, () => {
+    ov.dataset.ph = "run"; lab.textContent = T("Partez !","Go!"); sfx.dong(); vib(120);
+    const t0 = performance.now(), dur = secs * 1000;
+    let last = secs;
+    const frame = now => {
+      const el = now - t0, left = Math.max(0, dur - el), sec = Math.ceil(left / 1000);
+      arc.style.strokeDashoffset = String(100 - left / dur * 100);
+      if(sec !== last && sec > 0){ last = sec; pop(); sfx.beat(); }
+      num.textContent = left > 0 ? sec : "0";
+      if(left > 0){ raf = requestAnimationFrame(frame); return; }
+      ov.dataset.ph = "end"; lab.textContent = ""; num.textContent = T("Fini !","Time!"); pop(); sfx.buzz(); vib([200, 80, 200]);
+      foot.innerHTML = `<button class="btn" data-again>${T("Relancer","Again")} · ${secs} s</button>`;
+      foot.querySelector("[data-again]").onclick = e => { e.stopPropagation(); close(); startChrono(secs); };
+    };
+    num.textContent = secs; pop(); arc.style.strokeDashoffset = "0";
+    raf = requestAnimationFrame(frame);
+  });
+  ov.onclick = close;
+  chrono = { close };
+}
+window.closeChrono = () => { if(!chrono) return false; chrono.close(); return true; };
 window.closeBidTable = () => { if(!bidTable) return false; bidTable.close(); return true; };
 
 /* ============================================================
