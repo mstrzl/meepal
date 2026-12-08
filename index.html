@@ -648,6 +648,31 @@
   .wheel.reordering>[data-tid]:not(.lifted){opacity:.75}
   .wcell.lifted{transform:scale(1.06) rotate(-2deg);z-index:3;box-shadow:0 0 0 3px var(--secondary), 0 14px 24px -8px rgba(60,25,10,.55) !important;transition:transform .2s var(--spring)}
   .wheel [data-tid]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  /* ============ Tablettes (iPad, Android) : colonne plus large, accueil en grille sans défilement horizontal ============ */
+  @media (min-width:700px) and (min-height:600px){
+    #app,.footer .inner{max-width:780px}
+    main{padding-left:24px;padding-right:24px}
+    html,body{font-size:17px}
+    body.fit{height:auto;overflow:visible}
+    body.fit #app{height:auto;min-height:100vh}
+    body.fit .home,body.fit .games{flex:none}
+    .rail{display:grid;grid-auto-flow:row;overflow:visible;margin:0;padding:2px 0 14px;scroll-snap-type:none}
+    .games,.games.many{grid-template-rows:none;grid-auto-rows:clamp(150px,18vh,230px);grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px}
+    body.fit .games{grid-template-rows:none}
+    .tools,.tools.many{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));grid-auto-columns:auto;gap:14px}
+    .railhint{display:none}
+    .gtile{min-height:150px}
+    body.fit .gtile svg,.gtile svg{width:76px;height:76px}
+    .hero{min-height:120px}
+    .hero h1{font-size:32px}
+    .wheel{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+    .dpad .chip,.dmul button{height:56px}
+    .bid .chips .chip{max-width:64px;height:50px}
+  }
+  @media (min-width:1000px) and (min-height:600px){
+    #app,.footer .inner{max-width:960px}
+    .games,.games.many{grid-template-columns:repeat(4,1fr)}
+  }
 </style>
 </head>
 <body>
@@ -1425,7 +1450,7 @@ SCREENS.settings = () => {
       <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer parties, joueurs et historique","Delete games, players and history")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.24.1</p>`;
+    <p class="foot">Meepal - The board game companion · v2.25.0</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
@@ -1577,7 +1602,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.24.1</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.25.0</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -2634,11 +2659,16 @@ let bidTable = null;
 function tableLayout(n, W, H){
   // tout dans le même sens (on ne connaît pas la disposition de la table), ordre de table
   const pad = 12, mid = 60, gap = 10;
-  const cols = n <= 3 ? 1 : 2, rows = Math.ceil(n / cols);
+  // colonnes choisies pour des tuiles proches du carré (téléphone : 1 ou 2, tablette en paysage : jusqu'à 4)
+  const shape = Math.round(Math.sqrt(n * W / Math.max(1, H - mid)));
+  const cols = Math.min(n, Math.max(W < H ? (n <= 3 ? 1 : 2) : 1, shape, 1)), rows = Math.ceil(n / cols);
   const w = (W - pad * 2 - gap * (cols - 1)) / cols, h = (H - mid - pad * 2 - gap * (rows - 1)) / rows;
   return Array.from({ length:n }, (_, i) => {
     const lone = cols === 2 && n % 2 && i === n - 1; // dernière tuile seule : toute la largeur
-    return { idx:i, x:lone ? pad : pad + (i % cols) * (w + gap), y:pad + mid + Math.floor(i / cols) * (h + gap), w:lone ? W - pad * 2 : w, h, flip:false };
+    // dernière rangée incomplète (3 colonnes ou plus) : centrée
+    const row = Math.floor(i / cols), inLast = row === rows - 1 ? n - row * cols : cols;
+    const off = cols > 2 && inLast < cols ? (cols - inLast) * (w + gap) / 2 : 0;
+    return { idx:i, x:lone ? pad : pad + off + (i % cols) * (w + gap), y:pad + mid + row * (h + gap), w:lone ? W - pad * 2 : w, h, flip:false };
   });
 }
 // nom du joueur aussi grand que possible : lisible de loin, sur une ligne
