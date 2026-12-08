@@ -926,6 +926,9 @@ function toast(msg){
   t.textContent = msg; t.classList.add("show");
   clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 1800);
 }
+// colonne d'actions à droite : seulement sur tablette en paysage ; on refait l'écran quand on tourne la tablette
+const SIDE_MQ = matchMedia("(min-width:900px) and (min-height:600px) and (orientation:landscape)");
+if(SIDE_MQ.addEventListener) SIDE_MQ.addEventListener("change", () => { if(typeof render === "function" && stack.length) render(); });
 function footer(html, side){
   footerStale = false;
   let f = document.getElementById("footer");
@@ -1490,7 +1493,7 @@ SCREENS.settings = () => {
       <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer parties, joueurs et historique","Delete games, players and history")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.26.0</p>`;
+    <p class="foot">Meepal - The board game companion · v2.26.1</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
@@ -1642,7 +1645,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.26.0</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.26.1</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -2541,7 +2544,7 @@ function gameRound(gid){
     <div class="card" data-k="rank">${ch("trophy",T("Classement","Standings"),"","mustard")}${[...game.order].sort((a,b)=>totals[b]-totals[a]).map((id,k)=>`<div class="row rankrow" data-id="${id}" style="padding:6px 2px"><span class="seat" style="flex:none">${k+1}</span><b>${esc(byId(id).name)}</b><b style="flex:none;font-size:18px">${totals[id]}</b></div>`).join("")}</div>` : ""}
 
     ${scoring ? `<div class="card" data-k="hist">${ch("history", T("Historique","History"), "", "plain")}<div class="histwrap">${historyTable(game, ri, scoring)}</div></div>` : ""}
-    ${!scoring && !isLast ? `<button class="btn ghost block" id="endWin" style="margin-top:4px">🏆 ${T("Fin de partie : noter le gagnant","Game over: record the winner")}</button>` : ""}`;
+    ${!scoring && !(isLast && SIDE_MQ.matches) ? `<button class="btn ghost block" id="endWin" style="margin-top:4px">🏆 ${T("Fin de partie : noter le gagnant","Game over: record the winner")}</button>` : ""}`;
 
   document.getElementById("cMinus").onclick = () => { r.cards--; clampBids(r); save(); render(); };
   document.getElementById("cPlus").onclick = () => { r.cards++; save(); render(); };
@@ -2600,7 +2603,7 @@ function gameRound(gid){
       }
     };
   } else if(isLast){
-    const f = !scoring
+    const f = !scoring && SIDE_MQ.matches
       ? footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}>${T("Manche suivante ›","Next round ›")}</button><button class="btn ghost" id="endWin">🏆 ${T("Fin de partie","Game over")}</button>`, true)
       : footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}>${scoring && allSet && !sumBad && !complete ? T("Remplis les plis réalisés","Fill in the tricks won") : T("Manche suivante ›","Next round ›")}</button>`);
     const ew2 = f.querySelector("#endWin"); if(ew2) ew2.onclick = () => pickWinners(gid, game);
