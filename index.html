@@ -707,6 +707,15 @@
   @media (min-width:700px) and (min-height:600px){ :root{--appw:780px} }
   @media (min-width:1000px) and (min-height:600px){ :root{--appw:960px} }
   .grcode{font-family:"Fredoka",sans-serif;font-size:22px;letter-spacing:.12em;margin-left:10px;-webkit-user-select:all;user-select:all}
+  .grrow{display:flex;align-items:center;gap:4px;padding:6px 0;border-bottom:1.5px dashed var(--outline-variant)}
+  .grrow:last-of-type{border-bottom:0}
+  .grname{flex:1;min-width:0;display:flex;flex-direction:column}
+  .grname b{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .grname .grcode{font-size:15px;margin:0;color:var(--on-surface-variant)}
+  .grrow .iconbtn svg{width:22px;height:22px;fill:currentColor;vertical-align:middle}
+  .destpick{gap:8px}
+  .destpick .chip{font-size:15px;height:42px}
+  .hvpick{margin-bottom:6px}
 </style>
 </head>
 <body>
@@ -729,6 +738,7 @@
    Données stockées localement (localStorage) sur l'appareil.
    ============================================================ */
 
+const APP_VERSION = "2.28.0";
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
   // textes en accesseurs : ils suivent la langue choisie (T)
@@ -781,6 +791,9 @@ Object.assign(ICONS, {
   chat:"M20 2H4c-1.1 0-1.99.9-1.99 2L2 22l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z",
   check:"M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z",
   trophy:"M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.55 1.92 4.63 4.39 4.94.63 1.5 1.98 2.63 3.61 2.96V19H7v2h10v-2h-4v-3.1c1.63-.33 2.98-1.46 3.61-2.96C19.08 12.63 21 10.55 21 8V7c0-1.1-.9-2-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z",
+  backup:"M19 12v7H5v-7H3v7c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2v-7h-2zm-6 .67l2.59-2.58L17 11.5l-5 5-5-5 1.41-1.41L11 12.67V3h2v9.67z",
+  copy:"M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z",
+  share:"M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11A2.99 2.99 0 0 0 21 5a3 3 0 1 0-5.91.7L8.04 9.81A2.99 2.99 0 0 0 3 12a3 3 0 0 0 5.04 2.19l7.12 4.16c-.05.21-.08.43-.08.65A2.92 2.92 0 1 0 18 16.08z",
   timer:"M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61 1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.96 8.96 0 0 0 12 4a9 9 0 1 0 9 9c0-2.12-.74-4.07-1.97-5.61zM12 20a7 7 0 1 1 0-14 7 7 0 0 1 0 14z",
   history:"M13 3a9 9 0 0 0-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0 0 13 21a9 9 0 0 0 0-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z",
   tune:"M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z",
@@ -1488,13 +1501,17 @@ SCREENS.settings = () => {
       <label class="switchrow"><span><b>${T("Garder l'écran allumé","Keep the screen on")}</b><small>${T("tant que l'app est ouverte","while the app is open")}</small></span>
         <input type="checkbox" class="tgl" id="keepOn" ${state.keepOn?"checked":""}></label>
     </div>
+    <div class="card" data-k="backup">${ch("backup",T("Sauvegarde","Backup"),"","g")}
+      <p class="muted small" style="margin:0 0 12px">${T("Joueurs, historique, groupes, ludothèque et réglages dans un fichier. Utile avant de réinstaller l'app ou pour passer sur un autre appareil.","Players, history, groups, game shelf and settings in one file. Handy before reinstalling the app or to move to another device.")}</p>
+      <div class="row"><button class="btn soft" id="bkSave">${T("Sauvegarder","Back up")}</button><button class="btn soft" id="bkLoad">${T("Restaurer","Restore")}</button></div>
+    </div>
     <div class="card" data-k="data">${ch("delete",T("Remise à zéro","Reset"),"","danger")}
       <p class="muted small" style="margin:0 0 12px">${nGames ? T(`${pl(nGames,"partie","game")} en cours`, `${pl(nGames,"partie","game")} in progress`) : T("Aucune partie en cours","No game in progress")} · ${T(`${pl(np,"joueur","player")} enregistré${np>1?"s":""}`, `${pl(np,"joueur","player")} saved`)}</p>
       <button class="btn soft block" id="rzGames" style="margin-bottom:10px" ${nGames?"":"disabled"}>${T("Effacer les parties en cours","Delete games in progress")}</button>
       <button class="btn danger block" id="rzAll" ${nGames||np?"":"disabled"}>${T("Effacer parties, joueurs et historique","Delete games, players and history")}</button>
       <p class="muted small" style="margin:10px 0 0">${T("Les paramètres (thème, son, écran, langue) sont conservés.","Settings (theme, sound, screen, language) are kept.")}</p>
     </div>
-    <p class="foot">Meepal - The board game companion · v2.27.0</p>`;
+    <p class="foot">Meepal - The board game companion · v${APP_VERSION}</p>`;
   view.querySelectorAll("[data-lang]").forEach(b => b.onclick = () => {
     state.lang = b.dataset.lang; save(); applyLang(); sfx.tap(); render();
   });
@@ -1512,6 +1529,8 @@ SCREENS.settings = () => {
     state.keepOn = e.target.checked; save(); sfx.tap(); applyKeepOn();
     toast(state.keepOn ? T("L'écran restera allumé","The screen will stay on") : T("L'écran pourra se mettre en veille","The screen may go to sleep"));
   };
+  document.getElementById("bkSave").onclick = () => { sfx.tap(); saveBackup(); };
+  document.getElementById("bkLoad").onclick = () => { sfx.tap(); restoreDialog(); };
   document.getElementById("rzGames").onclick = async () => {
     if(await confirmBox(T("Effacer <b>les parties en cours</b> (scores et annonces) ? Les joueurs et l'historique restent enregistrés.","Delete <b>games in progress</b> (scores and bids)? Players and history are kept."), T("Effacer","Delete"))){
       state.games = {}; save(); sfx.pop(); toast(T("Parties effacées","Games deleted")); render();
@@ -1646,7 +1665,7 @@ SCREENS.home = () => {
     <div class="rail games ${nG>4?"many":""}">${gameTiles}</div>
     <h2>${T("Outils de table","Table tools")}${nT>3?swipe:""}</h2>
     <div class="rail tools ${nT>3?"many":""}">${toolTiles}</div>
-    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v2.27.0</p></div>`;
+    <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v${APP_VERSION}</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
   view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
@@ -1728,13 +1747,14 @@ function recordGame(gid, game, sc, winners){
   const names = {}; game.order.forEach(id => names[id] = (byId(id) || {}).name || "?");
   const old = h.find(e => e.k === k);
   const e = { k, g:gid, t: old ? old.t : Date.now(), ids:[...game.order], names, sc, w:[...winners] };
+  const gc = old ? old.gc : (activeGroup() ? state.activeGroup : null); if(gc) e.gc = gc;
   if(old) h[h.indexOf(old)] = e; else h.push(e);
   groupPut(e);
 }
 function unrecordGame(gid, game){
   if(!state.history || !game.gameId) return;
   const k = gid + ":" + game.gameId;
-  if(state.history.some(e => e.k === k)) groupDel(k);
+  const old = state.history.find(e => e.k === k); if(old && old.gc) groupDel(k, old.gc);
   state.history = state.history.filter(e => e.k !== k);
 }
 const isLowGame = gid => !!(GAMES[gid] && GAMES[gid].low);
@@ -1743,7 +1763,7 @@ function gmeta(k){
   if(GAMES[k]) return { name:GAMES[k].name, icon:GAMES[k].icon };
   const x = k.startsWith("s:") && (state.shelf || []).find(s => s.id === k.slice(2));
   if(x) return { name:x.name, icon:x.em || "🎲" };
-  const e = [...(state.history || []), ...(state.groupCache || [])].find(e => e.g === k && e.n);
+  const e = [...(state.history || []), ...Object.values(state.groupCaches || {}).flat()].find(e => e.g === k && e.n);
   return { name: e ? e.n : "?", icon: e && e.em || "🎲" };
 }
 const shelfEmoji = x => x.app && GAMES[x.app] ? GAMES[x.app].icon : (x.em || "🎲");
@@ -1783,6 +1803,7 @@ function logShelfWin(x, onDone){
       ids.forEach(id => names[id] = byId(id).name);
       const t = Date.now();
       const ent = { k:"s:" + x.id + ":" + t, g:"s:" + x.id, t, ids, names, sc:null, w:ids.filter(id => won.has(id)), n:x.name, em:x.em || "🎲" };
+      if(activeGroup()) ent.gc = state.activeGroup;
       (state.history = state.history || []).push(ent); groupPut(ent);
       save(); sfx.ping(); toast(T("Victoire enregistrée !","Win saved!"));
       if(onDone) onDone();
@@ -2015,7 +2036,7 @@ SCREENS.pick = (params) => {
 
 
 /* ============================================================
-   GROUPES EN LIGNE (façon Tricount) — Firebase : Auth anonyme + Firestore, en REST (marche aussi dans la WebView de l'APK)
+   GROUPES EN LIGNE — Firebase : Auth anonyme + Firestore, en REST (marche aussi dans la WebView de l'APK)
    groups/{CODE} = { name, t } ; groups/{CODE}/games/{k} = { j: entrée d'historique en JSON, t }
    Les joueurs d'un groupe sont identifiés par leur NOM (ids « n:<nom> ») : chaque téléphone a ses propres ids.
    state.group = { code, name } ; state.groupCache = entrées du serveur ; state.groupQueue = envois en attente (hors ligne)
@@ -2049,49 +2070,71 @@ const fmtCode = c => c.slice(0, 4) + "-" + c.slice(4);
 const cleanCode = c => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 const groupLink = code => `https://mstrzl.github.io/meepal/#join=${code}`;
 const docId = k => encodeURIComponent(k);
+/* Plusieurs groupes par téléphone :
+   state.groups = [{code, name}] ; state.activeGroup = code du groupe qui reçoit les résultats ("" = ce téléphone seulement)
+   state.groupCaches = {code: entrées} ; state.groupQueue = [{code, op, e|k}] ; state.histView = "all" | "local" | code */
+(function migrateGroups(){
+  if(state.group){ state.groups = [state.group]; state.activeGroup = state.group.code; state.groupCaches = { [state.group.code]: state.groupCache || [] };
+    (state.groupQueue || []).forEach(q => q.code = q.code || state.group.code); delete state.group; delete state.groupCache; if(state.histView === "group") state.histView = "all"; save(); }
+  state.groups = state.groups || []; state.groupCaches = state.groupCaches || {}; state.groupQueue = state.groupQueue || [];
+})();
+const hasGroups = () => state.groups.length > 0;
+const groupByCode = code => state.groups.find(g => g.code === code);
+const activeGroup = () => groupByCode(state.activeGroup);
 // entrée locale → entrée de groupe (joueurs identifiés par leur nom)
 function toGroupEntry(e){
   const map = {}; e.ids.forEach(id => map[id] = "n:" + String(e.names[id] || "?").trim().toLowerCase());
   const conv = o => o ? Object.fromEntries(Object.entries(o).filter(([id]) => map[id]).map(([id, v]) => [map[id], v])) : o;
-  return Object.assign({}, e, { ids:e.ids.map(id => map[id]), names:conv(e.names), sc:conv(e.sc), w:e.w.map(id => map[id]).filter(Boolean),
+  const out = Object.assign({}, e, { ids:e.ids.map(id => map[id]), names:conv(e.names), sc:conv(e.sc), w:e.w.map(id => map[id]).filter(Boolean),
     by:(state.fb && state.fb.uid) || "", n:e.n || (GAMES[e.g] ? undefined : gmeta(e.g).name), em:e.em || (GAMES[e.g] ? undefined : gmeta(e.g).icon) });
+  delete out.gc; return out;
 }
-function groupPut(e){ if(!state.group) return; (state.groupQueue = state.groupQueue || []).push({ op:"put", e:toGroupEntry(e) }); save(); syncGroup(); }
-function groupDel(k){ if(!state.group) return; (state.groupQueue = state.groupQueue || []).push({ op:"del", k }); save(); syncGroup(); }
-// historique affiché : celui du groupe (serveur + envois en attente) ou celui du téléphone
-function groupView(){
-  const m = new Map((state.groupCache || []).map(e => [e.k, e]));
-  (state.groupQueue || []).forEach(q => q.op === "put" ? m.set(q.e.k, q.e) : m.delete(q.k));
+// e.gc = groupe qui a reçu la partie (fixé au premier enregistrement)
+function groupPut(e){ if(!e.gc || !groupByCode(e.gc)) return; state.groupQueue.push({ code:e.gc, op:"put", e:toGroupEntry(e) }); save(); syncGroup(); }
+function groupDel(k, code){ if(!code || !groupByCode(code)) return; state.groupQueue.push({ code, op:"del", k }); save(); syncGroup(); }
+function groupView(code){
+  const m = new Map((state.groupCaches[code] || []).map(e => [e.k, Object.assign({}, e, { gc:code })]));
+  state.groupQueue.filter(q => q.code === code).forEach(q => q.op === "put" ? m.set(q.e.k, Object.assign({}, q.e, { gc:code })) : m.delete(q.k));
+  return [...m.values()];
+}
+function allGroupsView(){
+  const m = new Map(); state.groups.forEach(g => groupView(g.code).forEach(e => { if(!m.has(e.k)) m.set(e.k, e); }));
   return [...m.values()].sort((a, b) => a.t - b.t);
 }
-const inGroupView = () => !!state.group && state.histView !== "local";
-const shownHistory = () => inGroupView() ? groupView() : (state.history || []);
+const histView = () => !hasGroups() ? "local" : state.histView === "local" ? "local" : groupByCode(state.histView) ? state.histView : "all";
+const inGroupView = () => histView() !== "local";
+const shownHistory = () => { const v = histView(); return v === "local" ? (state.history || []) : v === "all" ? allGroupsView() : groupView(v).sort((a, b) => a.t - b.t); };
 let groupBusy = null, groupLastPull = 0;
 function syncGroup(force){
-  if(!state.group) return Promise.resolve();
+  if(!hasGroups()) return Promise.resolve();
   if(groupBusy) return groupBusy;
   groupBusy = (async () => {
     await null;   // garantit que groupBusy est bien assigné avant d'être remis à null
-    const code = state.group.code, before = JSON.stringify(groupView());
+    const before = JSON.stringify(shownHistory());
     try {
-      // 1) envoyer ce qui attend
-      while((state.groupQueue || []).length){
+      // 1) envoyer ce qui attend (dans l'ordre)
+      while(state.groupQueue.length){
         const q = state.groupQueue[0];
-        if(q.op === "put") await fsCall("PATCH", `/groups/${code}/games/${docId(q.e.k)}`, { fields:{ j:{ stringValue:JSON.stringify(q.e) }, t:{ integerValue:String(q.e.t) } } });
-        else await fsCall("DELETE", `/groups/${code}/games/${docId(q.k)}`);
+        if(groupByCode(q.code)){
+          if(q.op === "put") await fsCall("PATCH", `/groups/${q.code}/games/${docId(q.e.k)}`, { fields:{ j:{ stringValue:JSON.stringify(q.e) }, t:{ integerValue:String(q.e.t) } } });
+          else await fsCall("DELETE", `/groups/${q.code}/games/${docId(q.k)}`);
+        }
         state.groupQueue.shift(); save();
       }
-      // 2) récupérer tout l'historique du groupe
+      // 2) récupérer l'historique de chaque groupe
       if(force || Date.now() - groupLastPull > 3000){
-        const out = []; let page = "";
-        do {
-          const d = await fsCall("GET", `/groups/${code}/games?pageSize=300${page ? "&pageToken=" + encodeURIComponent(page) : ""}`);
-          ((d && d.documents) || []).forEach(doc => { try { out.push(JSON.parse(doc.fields.j.stringValue)); } catch(e){} });
-          page = d && d.nextPageToken;
-        } while(page);
-        const g = await fsCall("GET", `/groups/${code}`);
-        if(g && g.fields && g.fields.name) state.group.name = g.fields.name.stringValue;
-        state.groupCache = out; groupLastPull = Date.now();
+        for(const g of [...state.groups]){
+          const out = []; let page = "";
+          do {
+            const d = await fsCall("GET", `/groups/${g.code}/games?pageSize=300${page ? "&pageToken=" + encodeURIComponent(page) : ""}`);
+            ((d && d.documents) || []).forEach(doc => { try { out.push(JSON.parse(doc.fields.j.stringValue)); } catch(e){} });
+            page = d && d.nextPageToken;
+          } while(page);
+          const gd = await fsCall("GET", `/groups/${g.code}`);
+          if(gd && gd.fields && gd.fields.name) g.name = gd.fields.name.stringValue;
+          state.groupCaches[g.code] = out;
+        }
+        groupLastPull = Date.now();
       }
       state.groupSync = { at:Date.now(), err:null };
     } catch(e){ state.groupSync = { at:(state.groupSync || {}).at || 0, err:String(e.message || e) }; }
@@ -2099,12 +2142,12 @@ function syncGroup(force){
     groupBusy = null;
     const gs = document.getElementById("grStatus"); if(gs) gs.textContent = groupStatus();
     const top = stack[stack.length - 1];
-    if(top && top.screen === "stats" && JSON.stringify(groupView()) !== before && !dlg.open) render();
+    if(top && top.screen === "stats" && JSON.stringify(shownHistory()) !== before && !dlg.open) render();
   })();
   return groupBusy;
 }
-setInterval(() => { const top = stack[stack.length - 1]; if(state.group && top && top.screen === "stats" && document.visibilityState === "visible") syncGroup(); }, 15000);
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && state.group) syncGroup(); });
+setInterval(() => { const top = stack[stack.length - 1]; if(hasGroups() && top && top.screen === "stats" && document.visibilityState === "visible") syncGroup(); }, 15000);
+document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && hasGroups()) syncGroup(); });
 async function createGroup(name){
   const code = newGroupCode();
   await fsCall("PATCH", `/groups/${code}?currentDocument.exists=false`, { fields:{ name:{ stringValue:name }, t:{ integerValue:String(Date.now()) } } });
@@ -2114,25 +2157,27 @@ async function joinGroup(code){
   const g = await fsCall("GET", `/groups/${code}`);
   return g && g.fields && g.fields.name ? g.fields.name.stringValue : null;
 }
-// après avoir créé ou rejoint un groupe : proposer d'y envoyer les parties déjà enregistrées sur ce téléphone
+// après avoir créé ou rejoint un groupe : il devient le groupe des résultats ; proposer d'y envoyer les parties de ce téléphone
 async function enterGroup(code, name){
-  state.group = { code, name }; state.groupCache = []; state.groupQueue = []; state.histView = "group"; save();
-  const mine = state.history || [];
-  if(mine.length && await confirmBox(T(`Envoyer tes <b>${pl(mine.length, "partie déjà enregistrée", "game already saved")}</b> au groupe « ${esc(name)} » ?`, `Send your <b>${pl(mine.length, "saved game", "saved game")}</b> to the group “${esc(name)}”?`), T("Envoyer","Send"))){
-    mine.forEach(e => state.groupQueue.push({ op:"put", e:toGroupEntry(e) })); save();
+  if(!groupByCode(code)) state.groups.push({ code, name });
+  state.groupCaches[code] = state.groupCaches[code] || [];
+  state.activeGroup = code; state.histView = code; save();
+  const mine = (state.history || []).filter(e => !e.gc);
+  if(mine.length && await confirmBox(T(`Envoyer aussi au groupe « ${esc(name)} » les <b>${pl(mine.length, "partie", "game")}</b> de ce téléphone qui ne sont dans aucun groupe ?`, `Also send the <b>${pl(mine.length, "game", "game")}</b> from this phone that aren't in any group to “${esc(name)}”?`), T("Envoyer","Send"))){
+    mine.forEach(e => { e.gc = code; state.groupQueue.push({ code, op:"put", e:toGroupEntry(e) }); }); save();
   }
-  toast(T(`Groupe « ${name} » rejoint`, `Joined group “${name}”`)); sfx.ping();
+  toast(T(`Groupe « ${name} » ajouté`, `Group “${name}” added`)); sfx.ping();
   await syncGroup(true); render();
 }
 function groupDialog(mode, presetCode){
-  document.getElementById("dlgBody").innerHTML = mode === "create"
+  document.getElementById("dlgBody").innerHTML = (mode === "create"
     ? `<p style="margin:0 0 4px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${T("Créer un groupe","Create a group")}</p>
-       <p class="muted small" style="margin:0 0 12px">${T("Par exemple ta bande d'amis ou ta famille. Tu pourras ensuite partager le lien.","For example your group of friends or your family. You can share the link afterwards.")}</p>
+       <p class="muted small" style="margin:0 0 12px">${T("Par exemple tes amis ou ta famille. Tu pourras ensuite inviter les autres avec le code.","For example your friends or your family. You can then invite the others with the code.")}</p>
        <input type="text" id="grIn" maxlength="40" placeholder="${T("Nom du groupe (ex. Les Vendredis)","Group name (e.g. Friday Crew)")}">`
     : `<p style="margin:0 0 4px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${T("Rejoindre un groupe","Join a group")}</p>
        <p class="muted small" style="margin:0 0 12px">${T("Entre le code reçu (8 caractères).","Enter the code you received (8 characters).")}</p>
-       <input type="text" id="grIn" maxlength="12" placeholder="ABCD-EF23" style="text-transform:uppercase;letter-spacing:.1em" value="${presetCode ? fmtCode(presetCode) : ""}">`;
-  document.getElementById("dlgBody").innerHTML += `<p class="small" id="grErr" style="color:var(--error);min-height:1.2em;margin:8px 0 0"></p>
+       <input type="text" id="grIn" maxlength="12" placeholder="ABCD-EF23" style="text-transform:uppercase;letter-spacing:.1em" value="${presetCode ? fmtCode(presetCode) : ""}">`)
+    + `<p class="small" id="grErr" style="color:var(--error);min-height:1.2em;margin:8px 0 0"></p>
     <div class="row" style="margin-top:8px"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1">${mode === "create" ? T("Créer","Create") : T("Rejoindre","Join")}</button></div>`;
   const inp = document.getElementById("grIn"), err = document.getElementById("grErr"), ok = dlg.querySelector('[data-r="1"]');
   dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
@@ -2144,6 +2189,7 @@ function groupDialog(mode, presetCode){
       else {
         const code = cleanCode(v);
         if(code.length !== 8){ err.textContent = T("Le code fait 8 caractères.","The code has 8 characters."); ok.disabled = false; return; }
+        if(groupByCode(code)){ dlg.close(); state.histView = code; save(); toast(T("Tu fais déjà partie de ce groupe","You're already in this group")); render(); return; }
         const name = await joinGroup(code);
         if(!name){ err.textContent = T("Aucun groupe avec ce code.","No group with this code."); ok.disabled = false; return; }
         dlg.close(); await enterGroup(code, name);
@@ -2154,38 +2200,125 @@ function groupDialog(mode, presetCode){
   if(!dlg.open) dlg.showModal(); inp.focus();
 }
 function groupStatus(){
-  const sy = state.groupSync || {}, q = (state.groupQueue || []).length;
+  const sy = state.groupSync || {}, q = state.groupQueue.length;
   return groupBusy ? T("synchronisation…","syncing…") : sy.err ? T(`hors ligne${q ? ` · ${q} en attente` : ""}`, `offline${q ? ` · ${q} pending` : ""}`) : sy.at ? T("à jour","up to date") : "";
 }
+async function copyText(text){
+  try { if(window.AndroidTheme && AndroidTheme.copy){ AndroidTheme.copy(text); return true; } } catch(e){}
+  try { await navigator.clipboard.writeText(text); return true; } catch(e){}
+  try { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch(e){ return false; }
+}
+/* ---------- sauvegarde / restauration ---------- */
+function backupText(){
+  const st = Object.assign({}, state); delete st.groupCaches; delete st.groupSync;
+  return JSON.stringify({ meepal:1, v:APP_VERSION, at:new Date().toISOString(), state:st });
+}
+function backupName(){ const d = new Date(), z = n => String(n).padStart(2,"0"); return `meepal-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`; }
+async function saveBackup(){
+  const txt = backupText();
+  try { if(window.AndroidTheme && AndroidTheme.share){ AndroidTheme.share(txt); return; } } catch(e){}
+  try {
+    const f = new File([txt], backupName(), { type:"application/json" });
+    if(navigator.canShare && navigator.canShare({ files:[f] })){ await navigator.share({ files:[f], title:"Meepal" }); return; }
+  } catch(e){ if(e && e.name === "AbortError") return; }
+  try {
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type:"application/json" })); a.download = backupName();
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast(T("Sauvegarde téléchargée","Backup downloaded")); return;
+  } catch(e){}
+  toast(await copyText(txt) ? T("Sauvegarde copiée","Backup copied") : T("Impossible de sauvegarder","Couldn't back up"));
+}
+function parseBackup(txt){
+  try { const o = JSON.parse(String(txt).trim()); const st = o && o.meepal ? o.state : o;
+    return st && Array.isArray(st.players) && typeof st === "object" ? st : null; } catch(e){ return null; }
+}
+function restoreDialog(){
+  const canFile = !window.AndroidTheme;
+  document.getElementById("dlgBody").innerHTML = `<p style="margin:0 0 4px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${T("Restaurer une sauvegarde","Restore a backup")}</p>
+    <p class="muted small" style="margin:0 0 12px">${canFile ? T("Choisis le fichier de sauvegarde, ou colle son contenu ci-dessous.","Pick the backup file, or paste its content below.") : T("Colle le texte de la sauvegarde ci-dessous.","Paste the backup text below.")}</p>
+    ${canFile ? `<input type="file" id="bkFile" accept=".json,application/json,text/plain" style="display:none"><button class="btn soft block" id="bkPick" style="margin-bottom:10px">${T("Choisir un fichier","Pick a file")}</button>` : ""}
+    <textarea id="bkTxt" rows="4" style="width:100%;box-sizing:border-box;font:inherit;font-size:13px;padding:10px;border-radius:12px" placeholder='{"meepal":1,…}'></textarea>
+    <p class="small" id="bkErr" style="color:var(--error);min-height:1.2em;margin:8px 0 0"></p>
+    <div class="row" style="margin-top:8px"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1">${T("Restaurer","Restore")}</button></div>`;
+  const ta = document.getElementById("bkTxt"), err = document.getElementById("bkErr");
+  dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
+  const apply = async txt => {
+    const st = parseBackup(txt);
+    if(!st){ err.textContent = T("Ce n'est pas une sauvegarde Meepal.","This isn't a Meepal backup."); return; }
+    dlg.close();
+    const nh = (st.history || []).length;
+    if(!await confirmBox(T(`Remplacer les données de cet appareil par la sauvegarde (${pl(st.players.length,"joueur","player")}, ${pl(nh,"partie","game")}) ?`, `Replace this device's data with the backup (${pl(st.players.length,"joueur","player")}, ${pl(nh,"partie","game")})?`), T("Restaurer","Restore"))) return;
+    const keep = state; state = Object.assign({ games:{} }, st, { lastVer:APP_VERSION, notice:"restored" });
+    delete state.groupCaches; delete state.groupSync;
+    try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); location.reload(); } catch(e){ state = keep; toast(T("Impossible de restaurer","Couldn't restore")); }
+  };
+  if(canFile){
+    const fi = document.getElementById("bkFile");
+    document.getElementById("bkPick").onclick = () => fi.click();
+    fi.onchange = async () => { const f = fi.files[0]; if(f) apply(await f.text()); };
+  }
+  dlg.querySelector('[data-r="1"]').onclick = () => apply(ta.value);
+  if(!dlg.open) dlg.showModal();
+}
+// choix du groupe qui reçoit les résultats (Statistiques et préparation des parties)
+function destPicker(){
+  if(!hasGroups()) return "";
+  const cur = activeGroup() ? state.activeGroup : "";
+  return `<div class="chiprow destpick">${state.groups.map(g => `<button class="chip wide ${cur===g.code?"sel":""}" data-dest="${g.code}">👥 ${esc(g.name)}</button>`).join("")}<button class="chip wide ${cur?"":"sel"}" data-dest="">📱 ${T("Ce téléphone seulement","This phone only")}</button></div>`;
+}
+function bindDestPicker(root, after){
+  (root || view).querySelectorAll("[data-dest]").forEach(b => b.onclick = () => {
+    state.activeGroup = b.dataset.dest; save(); sfx.tap();
+    toast(state.activeGroup ? T(`Résultats enregistrés dans « ${activeGroup().name} »`, `Results saved to “${activeGroup().name}”`) : T("Résultats gardés sur ce téléphone","Results kept on this phone"));
+    after ? after() : render();
+  });
+}
 function groupCard(){
-  if(!state.group) return `<div class="card" data-k="group">${ch("group", T("Groupe","Group"), T("partage façon Tricount","shared like Tricount"), "teal")}
-    <p class="muted small" style="margin:0 0 12px">${T("Crée un groupe avec tes amis : chaque partie terminée sur n'importe quel téléphone s'ajoute à un historique et un palmarès communs.","Create a group with your friends: every game finished on any phone is added to a shared history and hall of fame.")}</p>
+  if(!hasGroups()) return `<div class="card" data-k="group">${ch("group", T("Groupes","Groups"), "", "teal")}
+    <p class="muted small" style="margin:0 0 12px">${T("Crée un groupe avec tes amis ou ta famille : chaque partie terminée sur n'importe quel téléphone du groupe s'ajoute à un historique et un palmarès communs.","Create a group with your friends or family: every game finished on any phone of the group is added to a shared history and hall of fame.")}</p>
     <div class="row"><button class="btn soft" id="grNew">${T("Créer un groupe","Create a group")}</button><button class="btn ghost" id="grJoin">${T("Rejoindre","Join")}</button></div></div>`;
-  const status = groupStatus();
-  return `<div class="card" data-k="group">${ch("group", esc(state.group.name), `<span id="grStatus">${status}</span>`, "teal")}
-    <div class="row" style="align-items:center;margin-bottom:12px"><span class="muted small" style="flex:none">${T("Code","Code")}</span><b class="grcode">${fmtCode(state.group.code)}</b></div>
-    <div class="seg" style="margin-bottom:12px"><button data-hv="group" class="${inGroupView()?"on":""}">${T("Historique du groupe","Group history")}</button><button data-hv="local" class="${inGroupView()?"":"on"}">${T("Ce téléphone","This phone")}</button></div>
-    <div class="row"><button class="btn soft" id="grShare">${T("Inviter","Invite")}</button><button class="btn ghost" id="grLeave">${T("Quitter","Leave")}</button></div></div>`;
+  return `<div class="card" data-k="group">${ch("group", T("Groupes","Groups"), `<span id="grStatus">${groupStatus()}</span>`, "teal")}
+    ${state.groups.map(g => `<div class="grrow"><div class="grname"><b>${esc(g.name)}</b><span class="grcode">${fmtCode(g.code)}</span></div>
+      <button class="iconbtn" data-gcopy="${g.code}" aria-label="${T("Copier le code","Copy the code")}" title="${T("Copier le code","Copy the code")}">${icon("copy")}</button>
+      <button class="iconbtn" data-gshare="${g.code}" aria-label="${T("Inviter","Invite")}" title="${T("Inviter","Invite")}">${icon("share")}</button>
+      <button class="iconbtn" data-gleave="${g.code}" aria-label="${T("Quitter","Leave")}" title="${T("Quitter","Leave")}">✕</button></div>`).join("")}
+    <div class="subh" style="font-size:15px">${T("Enregistrer les résultats dans","Save results to")}</div>
+    ${destPicker()}
+    <div class="row" style="margin-top:12px"><button class="btn soft" id="grNew">${T("Créer un groupe","Create a group")}</button><button class="btn ghost" id="grJoin">${T("Rejoindre","Join")}</button></div></div>`;
+}
+function histViewPicker(){
+  if(!hasGroups()) return "";
+  const v = histView();
+  const opts = [["all", T("Tous les groupes","All groups")], ...state.groups.map(g => [g.code, "👥 " + esc(g.name)]), ["local", "📱 " + T("Ce téléphone","This phone")]];
+  return `<div class="sfilter hvpick">${opts.map(([k, l]) => `<button class="chip ${v===k?"sel":""}" data-hv="${k}">${l}</button>`).join("")}</div>`;
 }
 function bindGroupCard(){
   const $ = id => document.getElementById(id);
   if($("grNew")) $("grNew").onclick = () => groupDialog("create");
   if($("grJoin")) $("grJoin").onclick = () => groupDialog("join");
+  bindDestPicker();
   view.querySelectorAll("[data-hv]").forEach(b => b.onclick = () => { state.histView = b.dataset.hv; save(); sfx.tap(); go("stats", {}, true); });
-  if($("grShare")) $("grShare").onclick = async () => {
-    const g = state.group, text = T(`Rejoins le groupe « ${g.name} » sur Meepal : ${groupLink(g.code)} (code ${fmtCode(g.code)})`, `Join the group “${g.name}” on Meepal: ${groupLink(g.code)} (code ${fmtCode(g.code)})`);
+  view.querySelectorAll("[data-gcopy]").forEach(b => b.onclick = async () => {
+    const code = fmtCode(b.dataset.gcopy);
+    toast(await copyText(code) ? T(`Code ${code} copié`, `Code ${code} copied`) : T(`Code : ${code}`, `Code: ${code}`)); sfx.tap();
+  });
+  view.querySelectorAll("[data-gshare]").forEach(b => b.onclick = async () => {
+    const g = groupByCode(b.dataset.gshare), text = T(`Rejoins le groupe « ${g.name} » sur Meepal : ${groupLink(g.code)} (code ${fmtCode(g.code)})`, `Join the group “${g.name}” on Meepal: ${groupLink(g.code)} (code ${fmtCode(g.code)})`);
     try { if(window.AndroidTheme && AndroidTheme.share){ AndroidTheme.share(text); return; } } catch(e){}
     try { if(navigator.share){ await navigator.share({ title:"Meepal", text }); return; } } catch(e){ if(e && e.name === "AbortError") return; }
-    try { await navigator.clipboard.writeText(text); toast(T("Invitation copiée : colle-la dans un message","Invite copied: paste it in a message")); }
-    catch(e){ toast(T(`Code du groupe : ${fmtCode(g.code)}`, `Group code: ${fmtCode(g.code)}`)); }
-  };
-  if($("grLeave")) $("grLeave").onclick = async () => {
-    if(await confirmBox(T(`Quitter le groupe « ${esc(state.group.name)} » ? L'historique du groupe reste en ligne pour les autres ; tu pourras revenir avec le code <b>${fmtCode(state.group.code)}</b>.`, `Leave the group “${esc(state.group.name)}”? The group history stays online for the others; you can come back with the code <b>${fmtCode(state.group.code)}</b>.`), T("Quitter","Leave"))){
-      state.group = null; state.groupCache = []; state.groupQueue = []; save(); render();
+    toast(await copyText(text) ? T("Invitation copiée : colle-la dans un message","Invite copied: paste it in a message") : T(`Code du groupe : ${fmtCode(g.code)}`, `Group code: ${fmtCode(g.code)}`));
+  });
+  view.querySelectorAll("[data-gleave]").forEach(b => b.onclick = async () => {
+    const g = groupByCode(b.dataset.gleave);
+    if(await confirmBox(T(`Quitter le groupe « ${esc(g.name)} » ? Son historique reste en ligne pour les autres ; tu pourras revenir avec le code <b>${fmtCode(g.code)}</b>.`, `Leave the group “${esc(g.name)}”? Its history stays online for the others; you can come back with the code <b>${fmtCode(g.code)}</b>.`), T("Quitter","Leave"))){
+      state.groups = state.groups.filter(x => x.code !== g.code); delete state.groupCaches[g.code];
+      state.groupQueue = state.groupQueue.filter(q => q.code !== g.code);
+      if(state.activeGroup === g.code) state.activeGroup = state.groups[0] ? state.groups[0].code : "";
+      if(state.histView === g.code) state.histView = "all";
+      save(); render();
     }
-  };
+  });
 }
-
 /* ---------- Statistiques : historique, classement et graphiques ---------- */
 function barChart(rows){
   const max = Math.max(1, ...rows.map(r => r.value || 0));
@@ -2195,7 +2328,7 @@ function barChart(rows){
 SCREENS.stats = (params) => {
   setTitle(T("Statistiques","Statistics"), T("historique des parties","game history"));
   soundButton();
-  if(state.group) syncGroup();
+  if(hasGroups()) syncGroup();
   const all = shownHistory(), grp = inGroupView();
   const gamesPlayed = [...Object.keys(GAMES).filter(k => all.some(e => e.g === k)), ...[...new Set(all.map(e => e.g))].filter(k => !GAMES[k])];
   const g = params.g && gamesPlayed.includes(params.g) ? params.g : "";
@@ -2214,7 +2347,7 @@ SCREENS.stats = (params) => {
     dlg.showModal();
   };
   if(!all.length){
-    view.innerHTML = groupCard() + logBtn + `<div class="card center"><div style="font-size:40px">📊</div><p style="font-weight:800;margin:6px 0">${T("Aucune partie terminée pour l'instant.","No finished games yet.")}</p>
+    view.innerHTML = groupCard() + histViewPicker() + logBtn + `<div class="card center"><div style="font-size:40px">📊</div><p style="font-weight:800;margin:6px 0">${T("Aucune partie terminée pour l'instant.","No finished games yet.")}</p>
       <p class="muted small">${T("Les parties terminées de Rikiki, Yahtzee, Fléchettes, Flip 7 et 6 qui prend sont enregistrées ici automatiquement. Pour Pili Pili, touche « Fin de partie : noter le gagnant ».","Finished games of Oh Hell, Yahtzee, Darts, Flip 7 and Take 5 are saved here automatically. For Pili Pili, tap “Game over: record the winner”.")}</p></div>`;
     bindLog(); bindGroupCard(); return;
   }
@@ -2225,7 +2358,7 @@ SCREENS.stats = (params) => {
   const date = t => new Date(t).toLocaleDateString(LANG === "en" ? "en-GB" : "fr-BE", { day:"numeric", month:"short" });
   const winTxt = e => e.w.map(id => esc(e.names[id] || "?")).join(", ");
   const scTxt = e => e.sc ? e.ids.filter(id => e.sc[id] != null).sort((a,b) => isLowGame(e.g) ? e.sc[a]-e.sc[b] : e.sc[b]-e.sc[a]).map(id => `${esc(e.names[id] || "?")} ${fmtNum(e.sc[id])}`).join(" · ") : T("sans score","no score");
-  view.innerHTML = `${groupCard()}
+  view.innerHTML = `${groupCard()}${histViewPicker()}
     <div class="sfilter">${[["", T("Tous les jeux","All games")], ...gamesPlayed.map(k => [k, gmeta(k).icon + " " + esc(gmeta(k).name)])].map(([k,l]) => `<button class="chip ${k===g?"sel":""}" data-fg="${k}">${l}</button>`).join("")}</div>
     <div class="kpis">
       <div class="kpi"><b>${entries.length}</b><small>${darts ? T("manches","legs") : T("parties","games")}</small></div>
@@ -2251,7 +2384,8 @@ SCREENS.stats = (params) => {
   view.querySelectorAll("[data-fg]").forEach(b => b.onclick = () => { sfx.tap(); go("stats", { g:b.dataset.fg }, true); });
   view.querySelectorAll("[data-hdel]").forEach(b => b.onclick = async () => {
     if(await confirmBox(T("Retirer cette partie de l'historique ?","Remove this game from the history?"), T("Retirer","Remove"))){
-      if(grp) groupDel(b.dataset.hdel); else state.history = all.filter(e => e.k !== b.dataset.hdel);
+      const he = all.find(e => e.k === b.dataset.hdel);
+      if(grp){ if(he) groupDel(he.k, he.gc); } else state.history = all.filter(e => e.k !== b.dataset.hdel);
       save(); render();
     }
   });
@@ -2422,8 +2556,9 @@ function gameSetup(gid){
     ${G.schedule && !resuming ? `<div class="card" id="rikOpts"></div>` : ""}
     ${G.kind === "flip" ? `<div class="card" id="flipOpts"></div>` : ""}
     ${G.kind === "darts" && !resuming ? `<div class="card" id="dartOpts"></div>` : ""}
+    ${hasGroups() ? `<div class="card" data-k="dest">${ch("group", T("Résultats enregistrés dans","Results saved to"), "", "teal")}${destPicker()}</div>` : ""}
     ${palmaresCard(gid)}`;
-  bindPalmares();
+  bindPalmares(); bindDestPicker();
   let dealer = game.order[game.dealerIdx] || game.order[0];
   let spinning = false;
 
@@ -3408,6 +3543,14 @@ applyKeepOn();
 // lien d'invitation : …/meepal/#join=CODE
 const checkJoinLink = () => { const m = location.hash.match(/join=([A-Za-z0-9-]{8,9})/); if(m){ history.replaceState(null, "", location.pathname); setTimeout(() => { go("stats", {}); groupDialog("join", cleanCode(m[1])); }, 400); } };
 checkJoinLink(); window.addEventListener("hashchange", checkJoinLink);
+// après une mise à jour ou une restauration : petit message ; et stockage persistant (iOS / navigateurs)
+(function startupNotice(){
+  const prev = state.lastVer, note = state.notice;
+  if(prev !== APP_VERSION || note){ state.lastVer = APP_VERSION; delete state.notice; save(); }
+  const msg = note === "restored" ? T("Sauvegarde restaurée","Backup restored") : prev && prev !== APP_VERSION ? T(`Mis à jour en v${APP_VERSION}`, `Updated to v${APP_VERSION}`) : "";
+  if(msg) setTimeout(() => toast(msg), 600);
+  try { if(navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(p => p || navigator.storage.persist()).catch(() => {}); } catch(e){}
+})();
 if(document.fonts) document.fonts.load('600 40px Fredoka').catch(()=>{});
 go("home", {});
 </script>
