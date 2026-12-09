@@ -708,6 +708,63 @@
   .footer.side #endWin{flex:1;font-size:15px}
   @media (min-width:700px) and (min-height:600px){ :root{--appw:780px} }
   @media (min-width:1000px) and (min-height:600px){ :root{--appw:960px} }
+  /* ============ Écran large en paysage (body.wide) : toute la largeur, cartes côte à côte ============ */
+  body.wide{--appw:100vw}
+  body.wide #app{max-width:none}
+  body.wide .footer:not(.side) .inner{max-width:720px}
+  body.wide main{padding-left:max(20px, env(safe-area-inset-left));padding-right:max(20px, env(safe-area-inset-right))}
+  body.wide.hasside main{padding-right:calc(max(14px, env(safe-area-inset-right)) + 150px)}
+  body.wide #view[data-lay=play]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;grid-auto-flow:row dense;align-items:stretch}
+  body.wide #view[data-lay=play] > *{grid-column:1/-1}
+  body.wide #view[data-lay=play] > .card.half{grid-column:auto}
+  body.wide #view[data-lay=cols]{columns:2;column-gap:16px}
+  body.wide #view[data-lay=cols] > *{break-inside:avoid;column-span:all}
+  body.wide #view[data-lay=cols] > .card{column-span:none;display:block;width:100%;box-sizing:border-box}
+  /* annonces : nom à gauche, chiffres sur une ligne, badge à droite */
+  body.wide #view[data-lay=play] .bid{display:grid;grid-template-columns:auto minmax(110px,1fr) minmax(0,4.2fr) auto;grid-template-rows:auto auto;align-items:center;column-gap:14px;padding:12px 14px}
+  body.wide #view[data-lay=play] .bid .bidtop{display:contents}
+  body.wide #view[data-lay=play] .bid .seat{grid-row:1/3;grid-column:1}
+  body.wide #view[data-lay=play] .bid .who{grid-row:1;grid-column:2;align-self:end}
+  body.wide #view[data-lay=play] .bid:not(:has(.bidtop > .pill, .bidtop > .warn)) .who{grid-row:1/3;align-self:center}
+  body.wide #view[data-lay=play] .bid .bidtop > .pill{grid-row:2;grid-column:2;justify-self:start;align-self:start;margin-top:4px}
+  body.wide #view[data-lay=play] .bid .bidtop > .warn{grid-row:2;grid-column:2;justify-self:start;align-self:start;margin-top:4px}
+  body.wide #view[data-lay=play] .bid .bidtop > .pill ~ .warn{justify-self:end}
+  body.wide #view[data-lay=play] .bid .bidval{grid-row:1/3;grid-column:4;width:58px;height:58px;font-size:30px}
+  body.wide #view[data-lay=play] .bid .chips{grid-row:1/3;grid-column:3;flex-wrap:nowrap;gap:8px;margin:0;justify-content:flex-start}
+  body.wide #view[data-lay=play] .bid .chips .chip{flex:1 1 0;min-width:0;max-width:120px;height:62px;font-size:26px;padding:0}
+  body.wide #view[data-lay=play] .bid .who b{font-size:19px}
+  /* colonne d'actions : tuiles larges, texte horizontal */
+  body.wide .footer.side{width:128px;right:max(10px, env(safe-area-inset-right))}
+  body.wide .footer.side .inner{width:128px;justify-content:center;gap:14px}
+  body.wide .footer.side .btn{writing-mode:horizontal-tb;width:128px;white-space:normal;line-height:1.2;padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:18px;text-align:center}
+  body.wide .footer.side #nextBtn{flex:0 1 190px}
+  body.wide .footer.side #endWin{flex:0 1 130px;font-size:16px}
+  body.wide .footer.side .btn .sico{font-size:30px;line-height:1}
+  body.wide #view[data-lay=darts]{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:16px;align-items:start}
+  body.wide #view[data-lay=darts] > [data-k=dthrow],body.wide #view[data-lay=darts] > [data-k=dpad]{grid-column:1}
+  body.wide #view[data-lay=darts] > [data-k=dboard]{grid-column:2;grid-row:1 / span 2}
+  body.wide #view[data-lay=darts] > :not(.card){grid-column:1/-1}
+  body.wide #view[data-lay=yams]{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.6fr);column-gap:16px;align-items:start}
+  body.wide #view[data-lay=yams] > .ydock{grid-column:1;position:sticky}
+  body.wide #view[data-lay=yams] > [data-k=ysheet]{grid-column:2;grid-row:1 / span 3}
+  body.wide #view[data-lay=yams] > :not(.card){grid-column:1/-1}
+  @media (max-height:520px){
+    body.wide #view[data-lay=play] .bid{padding:8px 12px}
+    body.wide #view[data-lay=play] .bid .chips .chip{height:48px;font-size:21px}
+    body.wide #view[data-lay=play] .bid .bidval{width:48px;height:48px;font-size:25px}
+    body.wide .footer.side .inner{justify-content:stretch;gap:10px}
+    body.wide .footer.side #nextBtn{flex:2 1 0} body.wide .footer.side #endWin{flex:1 1 0}
+    body.wide .footer.side .btn{padding:8px;font-size:16px;gap:4px} body.wide .footer.side .btn .sico{font-size:22px}
+  }
+  /* accueil en paysage : grille, sans compresser les tuiles */
+  body.wide.fit{height:auto;overflow:visible}
+  body.wide.fit #app{height:auto;min-height:100vh}
+  body.wide.fit .home,body.wide.fit .games{flex:none}
+  body.wide .rail{display:grid;grid-auto-flow:row;overflow:visible;margin:0;padding:2px 0 14px;scroll-snap-type:none}
+  body.wide .games,body.wide .games.many{grid-template-rows:none;grid-auto-rows:clamp(120px,22vh,200px);grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+  body.wide .tools,body.wide .tools.many{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));grid-auto-columns:auto;gap:12px}
+  body.wide .railhint{display:none}
+  body.wide .gtile{min-height:0}
   .grcode{font-family:"Fredoka",sans-serif;font-size:22px;letter-spacing:.12em;margin-left:10px;-webkit-user-select:all;user-select:all}
   .grrow{display:flex;align-items:center;gap:4px;padding:6px 0;border-bottom:1.5px dashed var(--outline-variant)}
   .grrow:last-of-type{border-bottom:0}
@@ -748,7 +805,7 @@
    Données stockées localement (localStorage) sur l'appareil.
    ============================================================ */
 
-const APP_VERSION = "2.29.0";
+const APP_VERSION = "2.30.0";
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
   // textes en accesseurs : ils suivent la langue choisie (T)
@@ -855,6 +912,8 @@ function render(nav){
   if(gid && GAMES[gid]) document.body.dataset.game = gid; else delete document.body.dataset.game;
   footerStale = true;
   document.body.classList.toggle("fit", top.screen === "home");
+  document.body.classList.toggle("wide", SIDE_MQ.matches);
+  view.dataset.lay = "";   // les écrans peuvent choisir une mise en page large : "cols" (2 colonnes) ou "play" (partie)
   SCREENS[top.screen](top.params);
   if(footerStale) closeFooter();
   if(same && screenPhase !== lastPhase){ window.scrollTo({ top:0, behavior: reduceMotion ? "auto" : "smooth" }); }
@@ -953,7 +1012,8 @@ function toast(msg){
   clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove("show"), 1800);
 }
 // colonne d'actions à droite : seulement sur tablette en paysage ; on refait l'écran quand on tourne la tablette
-const SIDE_MQ = matchMedia("(min-width:900px) and (min-height:600px) and (orientation:landscape)");
+// écran large en paysage (tablette, ou téléphone si le paysage est autorisé) : mise en page qui occupe toute la largeur
+const SIDE_MQ = matchMedia("(min-width:700px) and (orientation:landscape)");
 if(SIDE_MQ.addEventListener) SIDE_MQ.addEventListener("change", () => { if(typeof render === "function" && stack.length) render(); });
 function footer(html, side){
   footerStale = false;
@@ -1476,6 +1536,7 @@ function uiButton(){
 
 /* ---------- Écran toujours allumé ---------- */
 let wakeLock = null;
+function applyOrientation(){ try { if(window.AndroidTheme && AndroidTheme.setAllowLandscape) AndroidTheme.setAllowLandscape(!!state.landscape); } catch(e){} }
 async function applyKeepOn(){
   const on = !!state.keepOn;
   try { if(window.AndroidTheme && AndroidTheme.setKeepScreenOn){ AndroidTheme.setKeepScreenOn(on); return; } } catch(e){}
@@ -1491,7 +1552,7 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 
 /* ---------- Paramètres ---------- */
 SCREENS.settings = () => {
-  setTitle(T("Paramètres","Settings"));
+  setTitle(T("Paramètres","Settings")); view.dataset.lay = "cols";
   const th = state.theme || "auto", snd = state.sound !== false;
   const nGames = Object.values(state.games).filter(g => g && g.started).length;
   const np = state.players.length;
@@ -1514,6 +1575,9 @@ SCREENS.settings = () => {
     <div class="card" data-k="screen">${ch("screen",T("Écran","Screen"),"","teal")}
       <label class="switchrow"><span><b>${T("Garder l'écran allumé","Keep the screen on")}</b><small>${T("tant que l'app est ouverte","while the app is open")}</small></span>
         <input type="checkbox" class="tgl" id="keepOn" ${state.keepOn?"checked":""}></label>
+      ${window.AndroidTheme ? `<label class="switchrow" style="margin-top:12px"><span><b>${T("Paysage sur téléphone","Landscape on phones")}</b><small>${T("autoriser l'écran à tourner (les tablettes tournent toujours)","let the screen rotate (tablets always rotate)")}</small></span>
+        <input type="checkbox" class="tgl" id="landOk" ${state.landscape?"checked":""}></label>`
+      : `<p class="muted small" style="margin:12px 0 0">${T("Paysage : sur iPhone et iPad, l'app suit le verrouillage de la rotation du Centre de contrôle.","Landscape: on iPhone and iPad, the app follows the rotation lock in Control Center.")}</p>`}
     </div>
     <div class="card" data-k="backup">${ch("backup",T("Sauvegarde","Backup"),"","g")}
       <p class="muted small" style="margin:0 0 12px">${T("Joueurs, historique, groupes, ludothèque et réglages dans un fichier. Utile avant de réinstaller l'app ou pour passer sur un autre appareil.","Players, history, groups, game shelf and settings in one file. Handy before reinstalling the app or to move to another device.")}</p>
@@ -1545,6 +1609,7 @@ SCREENS.settings = () => {
   };
   document.getElementById("bkSave").onclick = () => { sfx.tap(); saveBackup(); };
   document.getElementById("bkLoad").onclick = () => { sfx.tap(); restoreDialog(); };
+  if(document.getElementById("landOk")) document.getElementById("landOk").onchange = e => { state.landscape = e.target.checked; save(); sfx.tap(); applyOrientation(); };
   document.getElementById("rzGames").onclick = async () => {
     if(await confirmBox(T("Effacer <b>les parties en cours</b> (scores et annonces) ? Les joueurs et l'historique restent enregistrés.","Delete <b>games in progress</b> (scores and bids)? Players and history are kept."), T("Effacer","Delete"))){
       state.games = {}; save(); sfx.pop(); toast(T("Parties effacées","Games deleted")); render();
@@ -2484,7 +2549,7 @@ function linkPlayersDialog(ids){
 SCREENS.group = ({ code }) => {
   const g = groupByCode(code);
   if(!g){ back(); return; }
-  setTitle(g.name, T(`groupe · ${fmtCode(g.code)}`, `group · ${fmtCode(g.code)}`));
+  setTitle(g.name, T(`groupe · ${fmtCode(g.code)}`, `group · ${fmtCode(g.code)}`)); view.dataset.lay = "cols";
   const admin = isGroupAdmin(g), list = rosterList(code), R = roster(code);
   const count = {}; groupView(code).forEach(e => e.ids.forEach(id => { if(id.startsWith("r:")) count[id.slice(2)] = (count[id.slice(2)] || 0) + 1; }));
   const links = state.groupLinks[code] || {};
@@ -2556,7 +2621,7 @@ SCREENS.group = ({ code }) => {
   syncGroup();
 };
 SCREENS.groups = () => {
-  setTitle(T("Groupes","Groups"), T("historique partagé en ligne","shared online history"));
+  setTitle(T("Groupes","Groups"), T("historique partagé en ligne","shared online history")); view.dataset.lay = "cols";
   view.innerHTML = groupCard() + (hasGroups() ? `<p class="muted small" style="margin:0 6px 10px">${T("Touche le nom d'un groupe pour voir ses joueurs, relier les tiens et gérer les admins.","Tap a group's name to see its players, link yours and manage admins.")}</p>` : "");
   bindGroupCard();
   if(hasGroups()) syncGroup();
@@ -2585,7 +2650,7 @@ function playerGroupsDialog(id, after){
   if(!dlg.open) dlg.showModal();
 }
 SCREENS.stats = (params) => {
-  setTitle(T("Statistiques","Statistics"), T("historique des parties","game history"));
+  setTitle(T("Statistiques","Statistics"), T("historique des parties","game history")); view.dataset.lay = "cols";
   soundButton();
   if(hasGroups()) syncGroup();
   const all = shownHistory(), grp = inGroupView();
@@ -2799,6 +2864,7 @@ function gameSetup(gid){
   const G = GAMES[gid], game = getGame(gid);
   game.order = game.order.filter(byId);
   const resuming = !!(game._resume && (G.kind === "bid" ? game.rounds.length : G.kind === "yams" ? game.y : G.kind === "flip" ? game.f : game.d));
+  view.dataset.lay = "cols";
   view.innerHTML = `
     <div class="card">
       ${ch("group",T("Qui joue ?","Who's playing?"),'<span id="tg"></span>',"g")}
@@ -3066,8 +3132,9 @@ function gameRound(gid){
   const canGo = allSet && !sumBad && complete;
   const totals = scoring ? scoreTotals(game) : null;
 
+  view.dataset.lay = "play";
   view.innerHTML = `
-    <div class="card" data-k="head">
+    <div class="card half" data-k="head">
       <div class="roundhead">
         <div><div class="big">${T("Manche","Round")} ${ri+1}${totalRounds?`<span class="muted" style="font-size:15px;font-weight:600"> / ${totalRounds}</span>`:""}</div><span class="muted small">${T("Donneur","Dealer")}${COLON()}<b>${esc((byId(r.dealer) || {name:"?"}).name)}</b></span></div>
         <div class="center">
@@ -3104,7 +3171,7 @@ function gameRound(gid){
       ${G.score ? `<label class="switchrow" style="margin-top:12px"><span><b style="font-size:14px">${T("Interdire total = nombre de cartes","Forbid total = number of cards")}</b><small>${T("le dernier à annoncer ne peut pas faire tomber le compte juste","the last bidder cannot make the total come out exact")}</small></span><input type="checkbox" class="tgl" id="sumRule" ${r.sumRule?"checked":""}></label>` : ""}
     </div>
 
-    ${!G.score ? `<div class="card" data-k="chrono">${ch("timer", T("Chrono","Timer"), T("pour les cartes à temps","for timed cards"), "teal")}
+    ${!G.score ? `<div class="card half" data-k="chrono">${ch("timer", T("Chrono","Timer"), T("pour les cartes à temps","for timed cards"), "teal")}
       <div class="row" style="gap:10px"><button class="btn soft chronob" data-chrono="3">⏱ 3 s</button><button class="btn soft chronob" data-chrono="5">⏱ 5 s</button></div></div>` : ""}
     ${scoring ? `<div class="card" data-k="tricks" style="${tricksOpen?"":"opacity:.5"}">
       ${ch("check",T("Plis réalisés","Tricks won"), tricksOpen ? T("à remplir en fin de manche","fill in at the end of the round") : T("après les annonces","after the bids"), "teal")}
@@ -3115,7 +3182,7 @@ function gameRound(gid){
           <div class="chips">${Array.from({length:r.cards+1},(_,n)=>`<button class="chip ${t===n?"sel":""}" data-tv="${n}">${n}</button>`).join("")}</div></div>`;}).join("")
         + `<div class="sumbar ${complete?"good":(tFilled===order.length?"bad":"")}"><span>${T("Plis","Tricks")}${COLON()}${tSum} / ${r.cards}</span><span>${complete?T("✓ manche complète","✓ round complete"):(tFilled===order.length?T("le total doit faire ","the total must be ")+r.cards:tFilled+"/"+order.length)}</span></div>` : ""}
     </div>
-    <div class="card" data-k="rank">${ch("trophy",T("Classement","Standings"),"","mustard")}${[...game.order].sort((a,b)=>totals[b]-totals[a]).map((id,k)=>`<div class="row rankrow" data-id="${id}" style="padding:6px 2px"><span class="seat" style="flex:none">${k+1}</span><b>${esc(byId(id).name)}</b><b style="flex:none;font-size:18px">${totals[id]}</b></div>`).join("")}</div>` : ""}
+    <div class="card half" data-k="rank">${ch("trophy",T("Classement","Standings"),"","mustard")}${[...game.order].sort((a,b)=>totals[b]-totals[a]).map((id,k)=>`<div class="row rankrow" data-id="${id}" style="padding:6px 2px"><span class="seat" style="flex:none">${k+1}</span><b>${esc(byId(id).name)}</b><b style="flex:none;font-size:18px">${totals[id]}</b></div>`).join("")}</div>` : ""}
 
     ${scoring ? `<div class="card" data-k="hist">${ch("history", T("Historique","History"), "", "plain")}<div class="histwrap">${historyTable(game, ri, scoring)}</div></div>` : ""}
     ${!scoring && !(isLast && SIDE_MQ.matches) ? `<button class="btn ghost block" id="endWin" style="margin-top:4px">🏆 ${T("Fin de partie : noter le gagnant","Game over: record the winner")}</button>` : ""}`;
@@ -3178,7 +3245,7 @@ function gameRound(gid){
     };
   } else if(isLast){
     const f = !scoring && SIDE_MQ.matches
-      ? footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}>${T("Manche suivante ›","Next round ›")}</button><button class="btn ghost" id="endWin">🏆 ${T("Fin de partie","Game over")}</button>`, true)
+      ? footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}><span class="sico">›</span>${T("Manche suivante","Next round")}</button><button class="btn ghost" id="endWin"><span class="sico">🏆</span>${T("Fin de partie","Game over")}</button>`, true)
       : footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}>${scoring && allSet && !sumBad && !complete ? T("Remplis les plis réalisés","Fill in the tricks won") : T("Manche suivante ›","Next round ›")}</button>`);
     const ew2 = f.querySelector("#endWin"); if(ew2) ew2.onclick = () => pickWinners(gid, game);
     f.querySelector("#nextBtn").onclick = () => {
@@ -3486,6 +3553,7 @@ function dartsPlay(gid){
 
   const mul = D.mul || 1;
   const nd = co && co[0];   // prochaine fléchette conseillée : touches mises en évidence
+  view.dataset.lay = "darts";
   view.innerHTML = `
     <div class="card" data-k="dthrow">
       <div class="dhead"><div><span class="muted small">${T("Au tour de","Turn of")}</span><div style="font-size:24px;font-weight:800;font-family:Fredoka,sans-serif">${esc(byId(pid).name)}</div></div>
@@ -3557,7 +3625,7 @@ function flipPlay(gid){
   document.getElementById("menuBtn").onclick = () => gameMenu(gid);
   const tot = flipTotals(game);
   const rank = [...game.order].sort((a,b) => G.low ? tot[a]-tot[b] : tot[b]-tot[a]);
-  const rankCard = `<div class="card" data-k="frank">${ch("trophy",T("Classement","Standings"),G.low ? T(`fin à ${target} ${G.unit}`, `ends at ${target} ${G.unit}`) : T(`objectif ${target}`, `goal ${target}`),"mustard")}${rank.map((id,k)=>
+  const rankCard = `<div class="card half" data-k="frank">${ch("trophy",T("Classement","Standings"),G.low ? T(`fin à ${target} ${G.unit}`, `ends at ${target} ${G.unit}`) : T(`objectif ${target}`, `goal ${target}`),"mustard")}${rank.map((id,k)=>
     `<div class="rankrow" data-id="${id}" style="padding:6px 2px"><div class="row"><span class="seat" style="flex:none">${k+1}</span><b style="flex:1">${esc(byId(id).name)}</b><b style="flex:none;font-size:18px">${tot[id]}</b></div>
      <div class="pbar ${G.low?"low":""}"><i style="width:${Math.min(100, tot[id]/target*100)}%"></i></div></div>`).join("")}</div>`;
   const hist = F.rounds.length ? `<div class="card" data-k="fhist">${ch("history",T("Manches","Rounds"),"","plain")}<div class="histwrap"><table class="hist"><tr><th>${T("M.","R.")}</th>${game.order.map(id=>`<th>${esc(byId(id).name)}</th>`).join("")}</tr>
@@ -3574,8 +3642,9 @@ function flipPlay(gid){
   }
 
   const cur = F.cur;
+  view.dataset.lay = "play";
   view.innerHTML = `
-    <div class="card" data-k="fround">${ch("cards", `${T("Manche","Round")} ${F.rounds.length+1}`, G.low ? T("têtes ramassées","bulls taken") : T("score de chacun","everyone's score"), "g")}
+    <div class="card half" data-k="fround">${ch("cards", `${T("Manche","Round")} ${F.rounds.length+1}`, G.low ? T("têtes ramassées","bulls taken") : T("score de chacun","everyone's score"), "g")}
       ${game.order.map((id,k) => {
         const e = cur[id] || {};
         return `<div class="fs ${e.bust?"bust":""}" data-fs="${id}">
@@ -3737,6 +3806,7 @@ function yamsPlay(gid){
     return;
   }
 
+  view.dataset.lay = "yams";
   view.innerHTML = `
     <div class="card ydock" data-k="ydice">
       ${ch("casino", `${T("Au tour de","Turn of")} ${esc(byId(pid).name)}`, "", "g")}
@@ -3799,7 +3869,7 @@ function yamsPlay(gid){
 if("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !window.AndroidTheme){
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
-applyKeepOn();
+applyKeepOn(); applyOrientation();
 // lien d'invitation : …/meepal/#join=CODE
 const checkJoinLink = () => { const m = location.hash.match(/join=([A-Za-z0-9-]{8,9})/); if(m){ history.replaceState(null, "", location.pathname); setTimeout(() => { go("groups", {}); groupDialog("join", cleanCode(m[1])); }, 400); } };
 checkJoinLink(); window.addEventListener("hashchange", checkJoinLink);
