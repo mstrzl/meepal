@@ -805,7 +805,7 @@
    Données stockées localement (localStorage) sur l'appareil.
    ============================================================ */
 
-const APP_VERSION = "2.30.0";
+const APP_VERSION = "2.31.0";
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
   // textes en accesseurs : ils suivent la langue choisie (T)
@@ -1830,7 +1830,8 @@ function recordGame(gid, game, sc, winners){
   const names = {}; game.order.forEach(id => names[id] = (byId(id) || {}).name || "?");
   const old = h.find(e => e.k === k);
   const e = { k, g:gid, t: old ? old.t : Date.now(), ids:[...game.order], names, sc, w:[...winners] };
-  const gc = old ? old.gc : (activeGroup() ? state.activeGroup : null); if(gc) e.gc = gc;
+  // game.dest = groupe choisi au début de la partie ("" = ce téléphone) ; sinon le groupe des résultats actuel
+  const gc = old ? old.gc : game.dest !== undefined ? (groupByCode(game.dest) ? game.dest : null) : (activeGroup() ? state.activeGroup : null); if(gc) e.gc = gc;
   if(old) h[h.indexOf(old)] = e; else h.push(e);
   groupPut(e);
 }
@@ -1880,13 +1881,14 @@ function logShelfWin(x, onDone){
     dlg.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { sfx.tap(); const id = b.dataset.pl; played.has(id) ? (played.delete(id), won.delete(id)) : played.add(id); draw(); });
     dlg.querySelectorAll("[data-wn]").forEach(b => b.onclick = () => { sfx.tap(); const id = b.dataset.wn; won.has(id) ? won.delete(id) : won.add(id); draw(); });
     dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
-    dlg.querySelector('[data-r="1"]').onclick = () => {
+    dlg.querySelector('[data-r="1"]').onclick = async () => {
       dlg.close();
       const ids = state.players.map(p => p.id).filter(id => played.has(id)), names = {};
+      const dest = await chooseDest(ids); if(dest === null) return;
       ids.forEach(id => names[id] = byId(id).name);
       const t = Date.now();
       const ent = { k:"s:" + x.id + ":" + t, g:"s:" + x.id, t, ids, names, sc:null, w:ids.filter(id => won.has(id)), n:x.name, em:x.em || "🎲" };
-      if(activeGroup()) ent.gc = state.activeGroup;
+      if(dest) ent.gc = dest;
       (state.history = state.history || []).push(ent); groupPut(ent);
       save(); sfx.ping(); toast(T("Victoire enregistrée !","Win saved!"));
       if(onDone) onDone();
@@ -2524,9 +2526,31 @@ function pickBox(title, text, opts){
     if(!dlg.open) dlg.showModal();
   });
 }
+// garde-fou : aucun des joueurs n'est dans le groupe des résultats → confirmer, ou choisir un autre groupe / ce téléphone
+// renvoie le code du groupe ("" = ce téléphone seulement), ou null si annulé
+function chooseDest(ids){
+  const g = activeGroup(), cur = g ? g.code : "";
+  const known = gg => ids.some(id => byId(id) && linkOf(gg.code, id, byId(id).name));
+  if(!g || !g.roster || !rosterList(g.code).length || !ids.length || known(g)) return Promise.resolve(cur);
+  const others = state.groups.filter(x => x.code !== g.code && known(x));
+  return new Promise(res => {
+    let done = false; const fin = v => { if(done) return; done = true; dlg.close(); res(v); };
+    document.getElementById("dlgBody").innerHTML = `<p style="margin:0 0 6px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${T("Enregistrer dans ce groupe ?","Save to this group?")}</p>
+      <p class="muted small" style="margin:0 0 12px">${T(`Aucun de ces joueurs ne fait partie de « ${esc(g.name)} ». S'ils y sont enregistrés, ils seront ajoutés à la liste du groupe.`, `None of these players is in “${esc(g.name)}”. If you save there, they'll be added to the group's list.`)}</p>
+      <div class="chiprow destpick"><button class="chip wide sel" data-cd="${g.code}">👥 ${T(`Oui, dans « ${esc(g.name)} »`, `Yes, in “${esc(g.name)}”`)}</button>
+        ${others.map(x => `<button class="chip wide" data-cd="${x.code}">👥 ${esc(x.name)}</button>`).join("")}
+        <button class="chip wide" data-cd="">📱 ${T("Ce téléphone seulement","This phone only")}</button></div>
+      <div class="row" style="margin-top:14px"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button></div>`;
+    dlg.querySelectorAll("[data-cd]").forEach(b => b.onclick = () => { sfx.tap(); fin(b.dataset.cd); });
+    dlg.querySelector('[data-r="0"]').onclick = () => fin(null);
+    const onClose = () => { if(dlg.open) return; dlg.removeEventListener("close", onClose); fin(null); };   // ignore la fermeture d'un dialogue précédent
+    dlg.addEventListener("close", onClose);
+    if(!dlg.open) dlg.showModal();
+  });
+}
 // avant de commencer une partie dans un groupe : relier les joueurs de ce téléphone qui n'ont pas d'équivalent évident
-function linkPlayersDialog(ids){
-  const g = activeGroup();
+function linkPlayersDialog(ids, code){
+  const g = code === undefined ? activeGroup() : groupByCode(code);
   if(!g || !g.roster) return Promise.resolve();
   const links = state.groupLinks[g.code] || {};
   const todo = ids.filter(id => byId(id) && !linkOf(g.code, id, byId(id).name));
@@ -2542,7 +2566,8 @@ function linkPlayersDialog(ids){
       dlg.querySelectorAll("[data-link]").forEach(sel => { if(sel.value){ (state.groupLinks[g.code] = state.groupLinks[g.code] || {})[sel.dataset.link] = sel.value; } });
       save(); dlg.close(); res();
     };
-    dlg.addEventListener("close", () => res(), { once:true });
+    const onClose = () => { if(dlg.open) return; dlg.removeEventListener("close", onClose); res(); };
+    dlg.addEventListener("close", onClose);
     if(!dlg.open) dlg.showModal();
   });
 }
@@ -3018,7 +3043,10 @@ function gameSetup(gid){
     const n = game.order.length;
     if(n < G.min){ toast(T(`Coche au moins ${G.min} joueur${G.min>1?"s":""}`, `Tick at least ${G.min} player${G.min>1?"s":""}`)); return; }
     if(n > G.max){ toast(T(`${G.max} joueurs maximum`, `${G.max} players maximum`)); return; }
-    await linkPlayersDialog(game.order);
+    const dest = resuming ? (game.dest !== undefined ? game.dest : state.activeGroup || "") : await chooseDest(game.order);
+    if(dest === null) return;
+    if(!resuming) game.dest = dest;
+    await linkPlayersDialog(game.order, dest);
     sfx.pop();
     if(!resuming) newGameId(game);
     if(resuming && G.kind !== "bid"){ resumeWithPlayers(game, G); game.started = true; game._resume = false; delete game._prevOrder; save(); render(); return; }
