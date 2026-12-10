@@ -714,7 +714,7 @@
   body.wide .footer:not(.side) .inner{max-width:720px}
   body.wide main{padding-left:max(20px, env(safe-area-inset-left));padding-right:max(20px, env(safe-area-inset-right))}
   body.wide.hasside main{padding-right:calc(max(14px, env(safe-area-inset-right)) + 150px)}
-  body.wide #view[data-lay=play]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;grid-auto-flow:row dense;align-items:stretch}
+  body.wide #view[data-lay=play]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:16px;grid-auto-flow:row dense;align-items:stretch;align-content:start}
   body.wide #view[data-lay=play] > *{grid-column:1/-1}
   body.wide #view[data-lay=play] > .card.half{grid-column:auto}
   body.wide #view[data-lay=cols]{columns:2;column-gap:16px}
@@ -761,8 +761,8 @@
   body.wide.fit #app{height:auto;min-height:100vh}
   body.wide.fit .home,body.wide.fit .games{flex:none}
   body.wide .rail{display:grid;grid-auto-flow:row;overflow:visible;margin:0;padding:2px 0 14px;scroll-snap-type:none}
-  body.wide .games,body.wide .games.many{grid-template-rows:none;grid-auto-rows:clamp(120px,22vh,200px);grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
-  body.wide .tools,body.wide .tools.many{grid-template-columns:repeat(auto-fill,minmax(130px,1fr));grid-auto-columns:auto;gap:12px}
+  body.wide .games,body.wide .games.many{grid-template-rows:none;grid-auto-rows:clamp(120px,22vh,250px);grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+  body.wide .tools,body.wide .tools.many{grid-template-columns:repeat(auto-fit,minmax(110px,1fr));grid-auto-columns:auto;gap:12px}
   body.wide .railhint{display:none}
   body.wide .gtile{min-height:0}
   .grcode{font-family:"Fredoka",sans-serif;font-size:22px;letter-spacing:.12em;margin-left:10px;-webkit-user-select:all;user-select:all}
@@ -805,7 +805,7 @@
    Données stockées localement (localStorage) sur l'appareil.
    ============================================================ */
 
-const APP_VERSION = "2.31.0";
+const APP_VERSION = "2.32.0";
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
   // textes en accesseurs : ils suivent la langue choisie (T)
@@ -912,7 +912,7 @@ function render(nav){
   if(gid && GAMES[gid]) document.body.dataset.game = gid; else delete document.body.dataset.game;
   footerStale = true;
   document.body.classList.toggle("fit", top.screen === "home");
-  document.body.classList.toggle("wide", SIDE_MQ.matches);
+  document.body.classList.toggle("wide", WIDE_MQ.matches);
   view.dataset.lay = "";   // les écrans peuvent choisir une mise en page large : "cols" (2 colonnes) ou "play" (partie)
   SCREENS[top.screen](top.params);
   if(footerStale) closeFooter();
@@ -1013,8 +1013,9 @@ function toast(msg){
 }
 // colonne d'actions à droite : seulement sur tablette en paysage ; on refait l'écran quand on tourne la tablette
 // écran large en paysage (tablette, ou téléphone si le paysage est autorisé) : mise en page qui occupe toute la largeur
-const SIDE_MQ = matchMedia("(min-width:700px) and (orientation:landscape)");
-if(SIDE_MQ.addEventListener) SIDE_MQ.addEventListener("change", () => { if(typeof render === "function" && stack.length) render(); });
+const SIDE_MQ = matchMedia("(min-width:700px) and (orientation:landscape)");   // colonne d'actions à droite
+const WIDE_MQ = matchMedia("(min-width:700px)");   // mise en page large (tablette, portrait ou paysage)
+[SIDE_MQ, WIDE_MQ].forEach(mq => { if(mq.addEventListener) mq.addEventListener("change", () => { if(typeof render === "function" && stack.length) render(); }); });
 function footer(html, side){
   footerStale = false;
   let f = document.getElementById("footer");
@@ -1726,7 +1727,7 @@ SCREENS.home = () => {
     }
     return `<button class="gtile g-${g.id}" data-game="${g.id}" data-tid="${g.id}">${ART[g.id]}${live?`<span class="live">${live}</span>`:""}
       <b>${g.name}</b><small>${g.sub.split(" · ")[0]}</small></button>`;
-  }).join("") + `<button class="gtile soon" data-soon>${ART.soon}<span class="live cs">Coming soon</span><b>${T("Nouveau jeu","New game")}</b><small>${T("bientôt ici","coming here")}</small></button>`;
+  }).join("") + `<button class="gtile soon" data-soon>${ART.soon}<span class="live cs">${T("Suggérer","Suggest")}</span><b>${T("Nouveau jeu","New game")}</b><small>${T("propose un jeu à ajouter","suggest a game to add")}</small></button>`;
   const np = state.players.length;
   const TOOLS = {
     draw:    { go:"draw",    html:`${ART.draw}<span>${T("Premier joueur","First player")}</span><small>${T("au hasard","at random")}</small>` },
@@ -1736,9 +1737,8 @@ SCREENS.home = () => {
     groups:  { go:"groups",  html:`${ART.groups}<span>${T("Groupes","Groups")}</span><small>${state.groups.length ? pl(state.groups.length, "groupe", "group") : T("en ligne","online")}</small>` },
     players: { go:"players", html:`${ART.players}<span>${T("Joueurs","Players")}</span><small>${T(`${np} enregistré${np>1?"s":""}`, `${np} saved`)}</small>` },
   };
-  const toolTiles = ordered(Object.keys(TOOLS), "tools").map(k => `<button class="ttile" data-tool="${k}" data-tid="${k}">${TOOLS[k].html}</button>`).join("")
-    + `<button class="ttile soon" data-soon>${ART.timer}<span class="cs">Coming soon</span><span>${T("Nouvel outil","New tool")}</span><small>${T("bientôt ici","coming here")}</small></button>`;
-  const nG = Object.keys(GAMES).length + 1, nT = Object.keys(TOOLS).length + 1;
+  const toolTiles = ordered(Object.keys(TOOLS), "tools").map(k => `<button class="ttile" data-tool="${k}" data-tid="${k}">${TOOLS[k].html}</button>`).join("");
+  const nG = Object.keys(GAMES).length + 1, nT = Object.keys(TOOLS).length;
   const swipe = `<span class="railhint">${T("glisse","swipe")} ${icon("chev")}</span>`;
   view.innerHTML = `<div class="home">
     <button class="hero" id="heroSpin" aria-label="${T("Tirer au sort le jeu de la soirée","Pick tonight's game at random")}"><h1>${T("Soirée&nbsp;jeux&nbsp;!","Game&nbsp;night!")}</h1><span class="herogo">${ART.spin}<span>${T("On joue à quoi&nbsp;?","What do we play?")}</span></span>${ART.hero}</button>
@@ -1749,7 +1749,7 @@ SCREENS.home = () => {
     <p class="foot">${T("Appui long sur une tuile pour la déplacer","Long-press a tile to move it")} · v${APP_VERSION}</p></div>`;
   view.querySelectorAll("[data-game]").forEach(b => b.onclick = () => go("game", {g:b.dataset.game}));
   view.querySelectorAll("[data-tool]").forEach(b => b.onclick = () => go(TOOLS[b.dataset.tool].go, {}));
-  view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); toast(T("Bientôt disponible !","Coming soon!")); });
+  view.querySelectorAll("[data-soon]").forEach(b => b.onclick = () => { sfx.tap(); suggestDialog(); });
   document.getElementById("heroSpin").onclick = () => { sfx.tap(); go("pick", {}); };
   enableTileReorder(view.querySelector(".rail.games"), "games");
   enableTileReorder(view.querySelector(".rail.tools"), "tools");
@@ -2382,6 +2382,36 @@ async function copyText(text){
   try { if(window.AndroidTheme && AndroidTheme.copy){ AndroidTheme.copy(text); return true; } } catch(e){}
   try { await navigator.clipboard.writeText(text); return true; } catch(e){}
   try { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); const ok = document.execCommand("copy"); ta.remove(); return ok; } catch(e){ return false; }
+}
+/* ---------- suggestions de nouveaux jeux (Firestore : suggestions/{id}, lisibles seulement dans la console Firebase) ---------- */
+function suggestDialog(){
+  const mine = state.suggestions || [];
+  document.getElementById("dlgBody").innerHTML = `<p style="margin:0 0 4px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${T("Suggérer un jeu","Suggest a game")}</p>
+    <p class="muted small" style="margin:0 0 12px">${T("Quel jeu aimerais-tu voir dans Meepal ? La suggestion est envoyée à l'auteur de l'app.","Which game would you like to see in Meepal? The suggestion is sent to the app's author.")}</p>
+    <input type="text" id="sgName" maxlength="60" placeholder="${T("Nom du jeu","Game name")}">
+    <textarea id="sgNote" rows="3" maxlength="500" style="width:100%;box-sizing:border-box;font:inherit;font-size:15px;padding:10px;border-radius:12px;margin-top:10px" placeholder="${T("Ce que l'app devrait faire (scores, chrono, tirage…) — facultatif","What the app should do (scores, timer, draw…) — optional")}"></textarea>
+    ${mine.length ? `<p class="muted small" style="margin:10px 0 0">${T("Déjà suggéré","Already suggested")}${COLON()}${mine.map(x => esc(x.name) + (x.sent ? "" : " ⏳")).join(", ")}</p>` : ""}
+    <div class="row" style="margin-top:14px"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1">${T("Envoyer","Send")}</button></div>`;
+  const name = document.getElementById("sgName");
+  dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
+  dlg.querySelector('[data-r="1"]').onclick = async () => {
+    const n = name.value.trim(); if(!n){ name.focus(); return; }
+    const sg = { id:uid() + uid(), name:n, note:document.getElementById("sgNote").value.trim(), t:Date.now(), sent:false };
+    (state.suggestions = state.suggestions || []).push(sg); save(); dlg.close(); sfx.ping();
+    toast(await sendSuggestions() ? T("Merci ! Suggestion envoyée","Thanks! Suggestion sent") : T("Merci ! Elle sera envoyée dès que tu auras Internet","Thanks! It'll be sent once you're online"));
+  };
+  if(!dlg.open) dlg.showModal(); name.focus();
+}
+async function sendSuggestions(){
+  const todo = (state.suggestions || []).filter(x => !x.sent);
+  try {
+    for(const x of todo){
+      await fsCall("PATCH", `/suggestions/${x.id}?currentDocument.exists=false`, { fields:{ name:{ stringValue:x.name }, note:{ stringValue:x.note || "" }, t:{ integerValue:String(x.t) },
+        lang:{ stringValue:LANG }, device:{ stringValue:deviceLabel() }, v:{ stringValue:APP_VERSION } } }).catch(e => { if(e.status !== 409 && e.status !== 400) throw e; });
+      x.sent = true; save();
+    }
+    return true;
+  } catch(e){ return false; }
 }
 /* ---------- sauvegarde / restauration ---------- */
 function backupText(){
@@ -3898,6 +3928,7 @@ if("serviceWorker" in navigator && /^https?:$/.test(location.protocol) && !windo
   window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
 }
 applyKeepOn(); applyOrientation();
+if((state.suggestions || []).some(x => !x.sent)) setTimeout(sendSuggestions, 3000);
 // lien d'invitation : …/meepal/#join=CODE
 const checkJoinLink = () => { const m = location.hash.match(/join=([A-Za-z0-9-]{8,9})/); if(m){ history.replaceState(null, "", location.pathname); setTimeout(() => { go("groups", {}); groupDialog("join", cleanCode(m[1])); }, 400); } };
 checkJoinLink(); window.addEventListener("hashchange", checkJoinLink);

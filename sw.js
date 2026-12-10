@@ -1,7 +1,7 @@
 /* Meepal — mode hors ligne.
    La page est servie « réseau d'abord » pour recevoir les mises à jour dès qu'il y a du réseau,
    et depuis le cache sinon. Changer VERSION à chaque publication. */
-const VERSION = "meepal-2.31.0";
+const VERSION = "meepal-2.32.0";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
