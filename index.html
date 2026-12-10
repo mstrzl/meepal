@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' data: blob:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#fbf1e3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1f1511" media="(prefers-color-scheme: dark)">
@@ -195,9 +196,7 @@
     box-shadow:0 0 0 2px var(--outline-variant), 0 5px 0 var(--outline-variant)}
   .gtile.soon b{text-shadow:none}
   .gtile.soon svg{filter:none;opacity:.8}
-  .gtile .live.cs,.ttile .cs{background:var(--secondary);color:var(--on-secondary-container)}
-  .ttile .cs{position:absolute;top:-8px;right:-4px;font-size:10px;font-weight:800;padding:3px 8px;border-radius:99px;box-shadow:0 2px 0 var(--secondary-deep)}
-  .ttile.soon{background:transparent;box-shadow:inset 0 0 0 2px var(--outline-variant);color:var(--on-surface-variant);overflow:visible}
+  .gtile .live.cs{background:var(--secondary);color:var(--on-secondary-container)}
   .tools{padding-top:10px}
   .rail [data-tid]{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   .rail.reordering{scroll-snap-type:none}
@@ -694,22 +693,16 @@
   .chfoot .btn{background:#fff;color:#8f1d10;box-shadow:0 4px 0 rgba(0,0,0,.3);text-shadow:none}
   .chronob{flex:1;font-size:20px;min-height:58px}
   /* colonne d'actions verticale à droite (Pili Pili) */
-  :root{--appw:560px}
-  body.hasside main{padding-right:70px}
-  body.hasside .bid .chips{flex-wrap:nowrap;gap:5px}
-  body.hasside .bid .chips .chip{flex:1 1 0;min-width:0;max-width:56px;padding:0}
-  .footer.side{left:auto;top:calc(env(safe-area-inset-top) + 76px);bottom:calc(env(safe-area-inset-bottom) + 14px);right:max(8px, calc((100vw - var(--appw)) / 2 + 10px));width:54px;align-items:stretch;background:none}
-  .footer.side .inner{display:flex;flex-direction:column;gap:12px;padding:0;width:54px;height:100%;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+  /* colonne d'actions à droite (paysage, écran large) : tuiles */
+  .footer.side{left:auto;top:calc(env(safe-area-inset-top) + 76px);bottom:calc(env(safe-area-inset-bottom) + 14px);right:max(10px, env(safe-area-inset-right));width:128px;align-items:stretch;background:none}
+  .footer.side .inner{display:flex;flex-direction:column;justify-content:center;gap:14px;padding:0;width:128px;height:100%;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;animation-name:riseside}
   .footer.side .inner::before{display:none}
-  .footer.side .inner{animation-name:riseside}
   @keyframes riseside{from{transform:translateX(40px);opacity:0}}
-  .footer.side .btn{writing-mode:vertical-rl;text-orientation:mixed;min-height:0;width:54px;padding:16px 0;border-radius:18px;font-size:18px;white-space:nowrap}
-  .footer.side #nextBtn{flex:2}
-  .footer.side #endWin{flex:1;font-size:15px}
-  @media (min-width:700px) and (min-height:600px){ :root{--appw:780px} }
-  @media (min-width:1000px) and (min-height:600px){ :root{--appw:960px} }
+  .footer.side .btn{width:128px;min-height:0;border-radius:18px;white-space:normal;line-height:1.2;padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:18px;text-align:center}
+  .footer.side #nextBtn{flex:0 1 190px}
+  .footer.side #endWin{flex:0 1 130px;font-size:16px}
+  .footer.side .btn .sico{font-size:30px;line-height:1}
   /* ============ Écran large en paysage (body.wide) : toute la largeur, cartes côte à côte ============ */
-  body.wide{--appw:100vw}
   body.wide #app{max-width:none}
   body.wide .footer:not(.side) .inner{max-width:720px}
   body.wide main{padding-left:max(20px, env(safe-area-inset-left));padding-right:max(20px, env(safe-area-inset-right))}
@@ -734,12 +727,6 @@
   body.wide #view[data-lay=play] .bid .chips .chip{flex:1 1 0;min-width:0;max-width:120px;height:62px;font-size:26px;padding:0}
   body.wide #view[data-lay=play] .bid .who b{font-size:19px}
   /* colonne d'actions : tuiles larges, texte horizontal */
-  body.wide .footer.side{width:128px;right:max(10px, env(safe-area-inset-right))}
-  body.wide .footer.side .inner{width:128px;justify-content:center;gap:14px}
-  body.wide .footer.side .btn{writing-mode:horizontal-tb;width:128px;white-space:normal;line-height:1.2;padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;font-size:18px;text-align:center}
-  body.wide .footer.side #nextBtn{flex:0 1 190px}
-  body.wide .footer.side #endWin{flex:0 1 130px;font-size:16px}
-  body.wide .footer.side .btn .sico{font-size:30px;line-height:1}
   body.wide #view[data-lay=darts]{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:16px;align-items:start}
   body.wide #view[data-lay=darts] > [data-k=dthrow],body.wide #view[data-lay=darts] > [data-k=dpad]{grid-column:1}
   body.wide #view[data-lay=darts] > [data-k=dboard]{grid-column:2;grid-row:1 / span 2}
@@ -805,7 +792,7 @@
    Données stockées localement (localStorage) sur l'appareil.
    ============================================================ */
 
-const APP_VERSION = "2.32.0";
+const APP_VERSION = "2.33.0";
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
   // textes en accesseurs : ils suivent la langue choisie (T)
@@ -825,11 +812,18 @@ let state = load();
 function load(){
   try{
     const s = JSON.parse(localStorage.getItem(STORE_KEY));
-    if(s && Array.isArray(s.players)) return Object.assign({games:{}}, s);
+    if(s && Array.isArray(s.players)){
+      let c = null; try { c = JSON.parse(localStorage.getItem(STORE_KEY + ":groups")); } catch(e){}
+      if(c && typeof c === "object") s.groupCaches = c;   // sinon : anciennes versions, l'historique des groupes est encore dans l'état
+      return Object.assign({games:{}}, s);
+    }
   }catch(e){}
   return { players:[], games:{} };
 }
-function save(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+// l'historique des groupes (copie du serveur) est rangé à part : il n'est réécrit qu'après une synchronisation
+const CACHE_KEY = STORE_KEY + ":groups";
+function save(){ try{ const c = state.groupCaches; delete state.groupCaches; try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } finally { state.groupCaches = c; } }catch(e){} }
+function saveCaches(){ try{ localStorage.setItem(CACHE_KEY, JSON.stringify(state.groupCaches || {})); }catch(e){} }
 const uid = () => Math.random().toString(36).slice(2,9);
 const byId = id => state.players.find(p => p.id === id);
 /* ---------- langue : « auto » suit le téléphone (français sinon anglais) ---------- */
@@ -897,6 +891,7 @@ window.androidBack = () => { if(window.closeChrono && closeChrono()) return true
 let lastScreenKey = null, footerStale = false;
 const reduceMotion = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 let screenPhase = null, lastPhase = null;   // une « phase » qui change (début de partie, nouvelle manche) ramène en haut
+let navRender = true;
 function render(nav){
   screenPhase = null;
   const top = stack[stack.length-1];
@@ -913,6 +908,7 @@ function render(nav){
   footerStale = true;
   document.body.classList.toggle("fit", top.screen === "home");
   document.body.classList.toggle("wide", WIDE_MQ.matches);
+  navRender = !same;   // vrai quand on arrive sur l'écran (pas un simple rafraîchissement)
   view.dataset.lay = "";   // les écrans peuvent choisir une mise en page large : "cols" (2 colonnes) ou "play" (partie)
   SCREENS[top.screen](top.params);
   if(footerStale) closeFooter();
@@ -1635,7 +1631,6 @@ const ART = {
   six:`<svg viewBox="0 0 100 100"><g transform="rotate(-10 50 55)"><rect x="22" y="14" width="56" height="78" rx="9" fill="#fffaf0" stroke="#4a2a82" stroke-width="2"/><text x="32" y="36" font-family="Fredoka,sans-serif" font-weight="700" font-size="18" fill="#4a2a82">66</text>
     <g transform="translate(50 62)"><path d="M-22 -12 q-6 -10 2 -14 q2 8 8 8z M22 -12 q6 -10 -2 -14 q-2 8 -8 8z" fill="#f2b13e"/><ellipse cx="0" cy="0" rx="17" ry="15" fill="#c0392b"/><ellipse cx="0" cy="8" rx="11" ry="7" fill="#f5b7a8"/><circle cx="-4" cy="8" r="1.8" fill="#3a2418"/><circle cx="4" cy="8" r="1.8" fill="#3a2418"/><circle cx="-7" cy="-4" r="2.6" fill="#fff"/><circle cx="7" cy="-4" r="2.6" fill="#fff"/><circle cx="-7" cy="-4" r="1.3" fill="#3a2418"/><circle cx="7" cy="-4" r="1.3" fill="#3a2418"/></g></g></svg>`,
   soon:`<svg viewBox="0 0 100 100"><rect x="20" y="20" width="60" height="60" rx="16" fill="none" stroke="currentColor" stroke-width="5" stroke-dasharray="10 8" opacity=".7"/><text x="50" y="64" text-anchor="middle" font-family="Fredoka,sans-serif" font-weight="700" font-size="40" fill="currentColor" opacity=".8">?</text></svg>`,
-  timer:`<svg viewBox="0 0 48 48"><path d="M14 6h20M14 42h20M16 6c0 10 16 12 16 18S16 32 16 42M32 6c0 10-16 12-16 18s16 8 16 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" opacity=".7"/><path d="M19 38c2-4 8-4 10 0z" fill="#f2b13e"/></svg>`,
   wheel:`<svg viewBox="0 0 48 48"><g transform="translate(24 25)">${["#e0532c","#f2b13e","#2b8a7e","#4a5bd6","#c2307a","#ee7a1c"].map((c,i)=>`<path d="M0 0L${(19*Math.cos(i*Math.PI/3)).toFixed(2)} ${(19*Math.sin(i*Math.PI/3)).toFixed(2)}A19 19 0 0 1 ${(19*Math.cos((i+1)*Math.PI/3)).toFixed(2)} ${(19*Math.sin((i+1)*Math.PI/3)).toFixed(2)}z" fill="${c}"/>`).join("")}<circle r="19" fill="none" stroke="#3a2418" stroke-width="2.5"/><circle r="4.5" fill="#fffaf0" stroke="#3a2418" stroke-width="2"/></g><path d="M24 2l-5 7h10z" fill="#3a2418"/></svg>`,
   stats:`<svg viewBox="0 0 48 48"><path d="M6 42h36" stroke="#3a2418" stroke-width="2.5" stroke-linecap="round"/><rect x="9" y="24" width="8" height="16" rx="2.5" fill="#2b8a7e"/><rect x="20" y="12" width="8" height="28" rx="2.5" fill="#e0532c"/><rect x="31" y="19" width="8" height="21" rx="2.5" fill="#f2b13e"/></svg>`,
   spin:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>`,
@@ -1780,7 +1775,7 @@ SCREENS.players = () => {
   };
   addPlayerForm(document.getElementById("addZone"), draw);
   draw();
-  if(hasGroups()) syncGroup(true);
+  if(hasGroups()) syncGroup(navRender);
 };
 
 /* Un joueur supprimé quitte aussi les parties en cours, sans casser leur état :
@@ -2183,6 +2178,20 @@ function resolveGid(code, id){
   if(id.startsWith("n:")) return rosterFinal(code, hashId(id.slice(2))) || rosterByName(code, id.slice(2));
   return null;
 }
+// données venant d'un groupe (écrites par d'autres téléphones) : on ne garde que ce qui a la forme attendue
+const SAFE_ID = /^[A-Za-z0-9:_.-]{1,80}$/;
+function cleanEntry(o){
+  if(!o || typeof o !== "object" || typeof o.k !== "string" || !SAFE_ID.test(o.k) || typeof o.g !== "string" || !SAFE_ID.test(o.g) || !Array.isArray(o.ids)) return null;
+  const ids = o.ids.filter(id => typeof id === "string" && id.length <= 90 && !/[<>"'&]/.test(id)).slice(0, 30);
+  const str = (v, n) => typeof v === "string" ? v.slice(0, n) : undefined;
+  const names = {}; ids.forEach(id => names[id] = str(o.names && o.names[id], 40) || "?");
+  const sc = o.sc && typeof o.sc === "object" ? Object.fromEntries(ids.filter(id => typeof o.sc[id] === "number" && isFinite(o.sc[id])).map(id => [id, o.sc[id]])) : null;
+  const em = str(o.em, 16), e = { k:o.k, g:o.g, t:+o.t || 0, ids, names, sc, w:Array.isArray(o.w) ? o.w.filter(id => ids.includes(id)) : [] };
+  if(str(o.n, 60)) e.n = str(o.n, 60);
+  if(em && !/[<>"'&\w]/.test(em)) e.em = em;     // un emoji, pas du texte
+  if(str(o.by, 60)) e.by = str(o.by, 60);
+  return e;
+}
 // entrée du serveur → entrée affichée : joueurs fusionnés regroupés, noms de la liste du groupe
 function normEntry(code, e){
   const r = roster(code), map = {}, names = {};
@@ -2244,11 +2253,18 @@ function syncGroup(force){
     const before = snap();
     try {
       // 1) envoyer ce qui attend (dans l'ordre)
+      // u = date de modification (lecture incrémentale) ; by = auteur (seul lui ou un admin peut modifier la partie)
+      // une suppression laisse une « pierre tombale » (j vide, del) pour que les autres téléphones la voient
       while(state.groupQueue.length){
         const q = state.groupQueue[0];
         if(groupByCode(q.code)){
-          if(q.op === "put") await fsCall("PATCH", `/groups/${q.code}/games/${docId(q.e.k)}`, { fields:{ j:{ stringValue:JSON.stringify(q.e) }, t:{ integerValue:String(q.e.t) } } });
-          else await fsCall("DELETE", `/groups/${q.code}/games/${docId(q.k)}`);
+          await fbToken();
+          const k = q.op === "put" ? q.e.k : q.k, now = { integerValue:String(Date.now()) }, by = { stringValue:myUid() };
+          const fields = q.op === "put" ? { j:{ stringValue:JSON.stringify(q.e) }, t:{ integerValue:String(q.e.t) }, u:now, by, k:{ stringValue:k } }
+                                        : { j:{ stringValue:"" }, t:now, u:now, by, k:{ stringValue:k }, del:{ booleanValue:true } };
+          try { await fsCall("PATCH", `/groups/${q.code}/games/${docId(k)}`, { fields }); }
+          catch(e){ if(e.status !== 403) throw e;
+            toast(T("Seul l'auteur de la partie ou un admin du groupe peut la modifier ou la supprimer","Only the game's author or a group admin can change or delete it")); }
         }
         state.groupQueue.shift(); save();
       }
@@ -2265,22 +2281,45 @@ function syncGroup(force){
           state.rosterQueue.shift(); save();
         }
       } catch(e){ if(e.status !== 403) throw e; }
-      // 2) récupérer l'historique de chaque groupe
+      // 2) récupérer l'historique de chaque groupe : tout relire au plus toutes les 10 min,
+      //    sinon seulement les parties modifiées depuis la dernière fois (économise le quota de lectures Firebase)
       if(force || Date.now() - groupLastPull > 3000){
+        const now = Date.now();
         for(const g of [...state.groups]){
-          const out = []; let page = "";
-          do {
-            const d = await fsCall("GET", `/groups/${g.code}/games?pageSize=300${page ? "&pageToken=" + encodeURIComponent(page) : ""}`);
-            ((d && d.documents) || []).forEach(doc => { try { out.push(JSON.parse(doc.fields.j.stringValue)); } catch(e){} });
-            page = d && d.nextPageToken;
-          } while(page);
-          const gd = await fsCall("GET", `/groups/${g.code}`);
-          if(gd && gd.fields && gd.fields.name) g.name = gd.fields.name.stringValue;
-          g.admins = gd && gd.fields && gd.fields.admins ? ((gd.fields.admins.arrayValue || {}).values || []).map(v => v.stringValue) : [];
-          state.groupCaches[g.code] = out;
-          await pullRoster(g, out);
+          const full = !g.fullAt || now - g.fullAt > 600000 || g.lastU == null;
+          const docs = [];
+          if(full){
+            let page = "";
+            do {
+              const d = await fsCall("GET", `/groups/${g.code}/games?pageSize=300${page ? "&pageToken=" + encodeURIComponent(page) : ""}`);
+              docs.push(...((d && d.documents) || []));
+              page = d && d.nextPageToken;
+            } while(page);
+          } else {
+            const since = Math.max(0, g.lastU - 300000);   // marge de 5 min pour les horloges des téléphones
+            const d = await fsCall("POST", `/groups/${g.code}:runQuery`, { structuredQuery:{ from:[{ collectionId:"games" }],
+              where:{ fieldFilter:{ field:{ fieldPath:"u" }, op:"GREATER_THAN", value:{ integerValue:String(since) } } } } });
+            (Array.isArray(d) ? d : []).forEach(x => { if(x && x.document) docs.push(x.document); });
+          }
+          const m = new Map(full ? [] : (state.groupCaches[g.code] || []).map(e => [e.k, e]));
+          let maxU = full ? 0 : g.lastU;
+          docs.forEach(doc => {
+            const f = doc.fields || {}, u = +((f.u || {}).integerValue || 0);
+            if(u > maxU) maxU = u;
+            if(f.del && f.del.booleanValue){ if(f.k && f.k.stringValue) m.delete(f.k.stringValue); return; }
+            try { const e = cleanEntry(JSON.parse(f.j.stringValue)); if(e) m.set(e.k, e); } catch(e){}
+          });
+          state.groupCaches[g.code] = [...m.values()];
+          g.lastU = maxU; if(full) g.fullAt = now;
+          if(full || force || !g.metaAt || now - g.metaAt > 60000){
+            const gd = await fsCall("GET", `/groups/${g.code}`);
+            if(gd && gd.fields && gd.fields.name) g.name = String(gd.fields.name.stringValue || "").slice(0, 40);
+            g.admins = gd && gd.fields && gd.fields.admins ? ((gd.fields.admins.arrayValue || {}).values || []).map(v => v.stringValue).filter(u => typeof u === "string" && SAFE_ID.test(u)) : [];
+            await pullRoster(g, state.groupCaches[g.code]);
+            g.metaAt = now;
+          }
         }
-        groupLastPull = Date.now();
+        groupLastPull = Date.now(); saveCaches();
       }
       state.groupSync = { at:Date.now(), err:null };
     } catch(e){ state.groupSync = { at:(state.groupSync || {}).at || 0, err:String(e.message || e) }; }
@@ -2292,7 +2331,7 @@ function syncGroup(force){
   })();
   return groupBusy;
 }
-setInterval(() => { const top = stack[stack.length - 1]; if(hasGroups() && top && (top.screen === "stats" || top.screen === "group") && document.visibilityState === "visible") syncGroup(); }, 15000);
+setInterval(() => { const top = stack[stack.length - 1]; if(hasGroups() && top && ["stats", "group", "groups", "players"].includes(top.screen) && document.visibilityState === "visible") syncGroup(); }, 30000);
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && hasGroups()) syncGroup(); });
 function deviceLabel(){ const u = navigator.userAgent; return /iPad|Macintosh.*Mobile/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1) ? "iPad" : /iPhone/.test(u) ? "iPhone" : /Android/.test(u) ? "Android" : T("Ordinateur","Computer"); }
 const myUid = () => (state.fb && state.fb.uid) || "";
@@ -2303,14 +2342,16 @@ async function pullRoster(g, entries){
     do {
       const d = await fsCall("GET", `/groups/${g.code}/players?pageSize=300${page ? "&pageToken=" + encodeURIComponent(page) : ""}`);
       ((d && d.documents) || []).forEach(doc => { const f = doc.fields || {}, pid = doc.name.split("/").pop();
-        r[pid] = { name:(f.name || {}).stringValue || "?" }; if(f.into && f.into.stringValue) r[pid].into = f.into.stringValue; });
+        if(!SAFE_ID.test(pid)) return;
+        r[pid] = { name:String((f.name || {}).stringValue || "?").slice(0, 30) }; if(f.into && SAFE_ID.test(f.into.stringValue || "")) r[pid].into = f.into.stringValue; });
       page = d && d.nextPageToken;
     } while(page);
     state.rosterQueue.filter(q => q.code === g.code && q.op === "padd" && !r[q.pid]).forEach(q => r[q.pid] = { name:q.name, pending:true });
     state.groupRosters[g.code] = r; g.roster = true;
     const md = await fsCall("GET", `/groups/${g.code}/members?pageSize=300`);
     state.groupMembers[g.code] = ((md && md.documents) || []).map(doc => { const f = doc.fields || {};
-      return { uid:doc.name.split("/").pop(), label:(f.label || {}).stringValue || "?", me:(f.me || {}).stringValue || "", t:+((f.t || {}).integerValue || 0) }; });
+      return { uid:doc.name.split("/").pop(), label:String((f.label || {}).stringValue || "?").slice(0, 40), me:(f.me || {}).stringValue || "", t:+((f.t || {}).integerValue || 0) }; })
+      .filter(m => SAFE_ID.test(m.uid) && (!m.me || SAFE_ID.test(m.me)));
     if(!state.groupMembers[g.code].some(m => m.uid === myUid()) && !state.rosterQueue.some(q => q.code === g.code && q.op === "mem")) state.rosterQueue.push({ code:g.code, op:"mem" });
     // anciennes parties (joueurs « n:<nom> ») : chaque nom inconnu devient un joueur de la liste
     entries.forEach(e => e.ids.forEach(id => { if(id.startsWith("n:") && !resolveGid(g.code, id)) addRosterPlayer(g.code, hashId(id.slice(2)), String(e.names[id] || id.slice(2)).trim()); }));
@@ -2415,7 +2456,7 @@ async function sendSuggestions(){
 }
 /* ---------- sauvegarde / restauration ---------- */
 function backupText(){
-  const st = Object.assign({}, state); delete st.groupCaches; delete st.groupSync; delete st.groupRosters; delete st.groupMembers;
+  const st = Object.assign({}, state); delete st.groupCaches; delete st.groupSync; delete st.groupRosters; delete st.groupMembers; delete st.fb;   // la connexion Firebase reste propre à cet appareil
   return JSON.stringify({ meepal:1, v:APP_VERSION, at:new Date().toISOString(), state:st });
 }
 function backupName(){ const d = new Date(), z = n => String(n).padStart(2,"0"); return `meepal-${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}.json`; }
@@ -2453,7 +2494,10 @@ function restoreDialog(){
     dlg.close();
     const nh = (st.history || []).length;
     if(!await confirmBox(T(`Remplacer les données de cet appareil par la sauvegarde (${pl(st.players.length,"joueur","player")}, ${pl(nh,"partie","game")}) ?`, `Replace this device's data with the backup (${pl(st.players.length,"joueur","player")}, ${pl(nh,"partie","game")})?`), T("Restaurer","Restore"))) return;
-    const keep = state; state = Object.assign({ games:{} }, st, { lastVer:APP_VERSION, notice:"restored" });
+    const keep = state; state = Object.assign({ games:{} }, st, { lastVer:APP_VERSION, notice:"restored", fb:keep.fb });
+    if(!state.fb) delete state.fb;
+    (state.groups || []).forEach(g => { delete g.fullAt; delete g.lastU; delete g.metaAt; });   // tout relire depuis le serveur
+    try { localStorage.removeItem(CACHE_KEY); } catch(e){}
     delete state.groupCaches; delete state.groupSync;
     try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); location.reload(); } catch(e){ state = keep; toast(T("Impossible de restaurer","Couldn't restore")); }
   };
@@ -2517,7 +2561,7 @@ function bindGroupCard(){
   view.querySelectorAll("[data-gleave]").forEach(b => b.onclick = async () => {
     const g = groupByCode(b.dataset.gleave);
     if(await confirmBox(T(`Quitter le groupe « ${esc(g.name)} » ? Son historique reste en ligne pour les autres ; tu pourras revenir avec le code <b>${fmtCode(g.code)}</b>.`, `Leave the group “${esc(g.name)}”? Its history stays online for the others; you can come back with the code <b>${fmtCode(g.code)}</b>.`), T("Quitter","Leave"))){
-      state.groups = state.groups.filter(x => x.code !== g.code); delete state.groupCaches[g.code]; delete state.groupRosters[g.code]; delete state.groupMembers[g.code];
+      state.groups = state.groups.filter(x => x.code !== g.code); delete state.groupCaches[g.code]; delete state.groupRosters[g.code]; delete state.groupMembers[g.code]; saveCaches();
       state.rosterQueue = state.rosterQueue.filter(q => q.code !== g.code);
       state.groupQueue = state.groupQueue.filter(q => q.code !== g.code);
       if(state.activeGroup === g.code) state.activeGroup = state.groups[0] ? state.groups[0].code : "";
@@ -2549,7 +2593,7 @@ function pickBox(title, text, opts){
   return new Promise(res => {
     document.getElementById("dlgBody").innerHTML = `<p style="margin:0 0 6px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${title}</p>
       <p class="muted small" style="margin:0 0 12px">${text}</p>
-      <div class="chiprow">${opts.map(o => `<button class="chip wide" data-pk="${o.v}">${esc(o.l)}</button>`).join("")}</div>
+      <div class="chiprow">${opts.map(o => `<button class="chip wide" data-pk="${esc(o.v)}">${esc(o.l)}</button>`).join("")}</div>
       <div class="row" style="margin-top:14px"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button></div>`;
     dlg.querySelector('[data-r="0"]').onclick = () => { dlg.close(); res(null); };
     dlg.querySelectorAll("[data-pk]").forEach(b => b.onclick = () => { dlg.close(); res(b.dataset.pk); });
@@ -2590,7 +2634,7 @@ function linkPlayersDialog(ids, code){
     document.getElementById("dlgBody").innerHTML = `<p style="margin:0 0 6px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${T(`Joueurs du groupe « ${esc(g.name)} »`, `Players of “${esc(g.name)}”`)}</p>
       <p class="muted small" style="margin:0 0 10px">${T("Ces joueurs ne sont pas encore dans la liste du groupe. Est-ce quelqu'un qui y est déjà sous un autre nom ?","These players aren't in the group's list yet. Are they already in it under another name?")}</p>
       ${todo.map(id => `<div class="rosrow"><span class="rn"><b>${esc(byId(id).name)}</b></span><select class="pick" data-link="${id}">
-        <option value="">${T("Nouveau joueur","New player")}</option>${list.map(p => `<option value="${p.pid}">= ${esc(p.name)}</option>`).join("")}</select></div>`).join("")}
+        <option value="">${T("Nouveau joueur","New player")}</option>${list.map(p => `<option value="${esc(p.pid)}">= ${esc(p.name)}</option>`).join("")}</select></div>`).join("")}
       <div class="row" style="margin-top:14px"><button class="btn" data-r="1">${T("Continuer","Continue")}</button></div>`;
     dlg.querySelector('[data-r="1"]').onclick = () => {
       dlg.querySelectorAll("[data-link]").forEach(sel => { if(sel.value){ (state.groupLinks[g.code] = state.groupLinks[g.code] || {})[sel.dataset.link] = sel.value; } });
@@ -2617,24 +2661,24 @@ SCREENS.group = ({ code }) => {
     <div class="card" data-k="roster">${ch("group", T("Joueurs du groupe","Group players"), pl(list.length, "joueur", "player"), "teal")}
       <p class="muted small" style="margin:0 0 6px">${admin ? T("Tu es admin : tu peux renommer, fusionner deux doublons (leurs parties sont réunies) ou retirer un joueur.","You're an admin: you can rename, merge two duplicates (their games are combined) or remove a player.") : T("Les mêmes joueurs sur tous les téléphones du groupe. Seuls les admins peuvent renommer, fusionner ou retirer.","The same players on every phone of the group. Only admins can rename, merge or remove.")}</p>
       ${list.map(p => { const loc = linkedTo(p.pid); return `<div class="rosrow"><span class="rn"><b>${esc(p.name)}</b><small>${pl(count[p.pid] || 0, "partie", "game")}${loc.length ? " · " + T("ici : ","here: ") + loc.map(x => esc(x.name)).join(", ") : ""}</small></span>
-        ${admin ? `<button class="iconbtn" data-pren="${p.pid}" aria-label="${T("Renommer","Rename")}">${icon("edit")}</button>
-        <button class="iconbtn" data-pmerge="${p.pid}" aria-label="${T("Fusionner","Merge")}">${icon("merge")}</button>
-        <button class="iconbtn" data-pdel="${p.pid}" aria-label="${T("Retirer","Remove")}">✕</button>` : ""}</div>`; }).join("") || `<p class="muted small">${T("Aucun joueur pour l'instant : ils s'ajoutent à la première partie.","No players yet: they're added with the first game.")}</p>`}
+        ${admin ? `<button class="iconbtn" data-pren="${esc(p.pid)}" aria-label="${T("Renommer","Rename")}">${icon("edit")}</button>
+        <button class="iconbtn" data-pmerge="${esc(p.pid)}" aria-label="${T("Fusionner","Merge")}">${icon("merge")}</button>
+        <button class="iconbtn" data-pdel="${esc(p.pid)}" aria-label="${T("Retirer","Remove")}">✕</button>` : ""}</div>`; }).join("") || `<p class="muted small">${T("Aucun joueur pour l'instant : ils s'ajoutent à la première partie.","No players yet: they're added with the first game.")}</p>`}
       <div class="row" style="margin-top:12px"><input type="text" id="rosIn" maxlength="30" placeholder="${T("Nouveau joueur","New player")}"><button class="btn soft" id="rosAdd" style="flex:0 0 auto">${T("Ajouter","Add")}</button></div>
     </div>
     <div class="card" data-k="links">${ch("chat", T("Sur ce téléphone","On this phone"), "", "mustard")}
       <p class="muted small" style="margin:0 0 6px">${T("Qui est qui : tes joueurs et leur nom dans le groupe.","Who's who: your players and their name in the group.")}</p>
       ${state.players.map(p => { const cur = linkOf(code, p.id, p.name) || "";
-        return `<div class="rosrow"><span class="rn"><b>${esc(p.name)}</b></span><select class="pick" data-plink="${p.id}">
-          <option value="" ${cur?"":"selected"}>${T("Nouveau joueur","New player")}</option>${list.map(r => `<option value="${r.pid}" ${cur===r.pid?"selected":""}>= ${esc(r.name)}</option>`).join("")}</select></div>`; }).join("")}
+        return `<div class="rosrow"><span class="rn"><b>${esc(p.name)}</b></span><select class="pick" data-plink="${esc(p.id)}">
+          <option value="" ${cur?"":"selected"}>${T("Nouveau joueur","New player")}</option>${list.map(r => `<option value="${esc(r.pid)}" ${cur===r.pid?"selected":""}>= ${esc(r.name)}</option>`).join("")}</select></div>`; }).join("")}
       <div class="rosrow"><span class="rn"><b>${T("C'est moi","That's me")}</b><small>${T("pour que les admins te reconnaissent","so admins can recognise you")}</small></span><select class="pick" id="meSel">
-        <option value="">—</option>${list.map(r => `<option value="${r.pid}" ${g.me && rosterFinal(code, g.me)===r.pid?"selected":""}>${esc(r.name)}</option>`).join("")}</select></div>
+        <option value="">—</option>${list.map(r => `<option value="${esc(r.pid)}" ${g.me && rosterFinal(code, g.me)===r.pid?"selected":""}>${esc(r.name)}</option>`).join("")}</select></div>
     </div>
     <div class="card" data-k="admins">${ch("check", T("Admins","Admins"), "", "g")}
       ${!(g.admins || []).length ? `<p class="muted small" style="margin:0 0 12px">${T("Ce groupe n'a pas encore d'admin.","This group has no admin yet.")}</p><button class="btn soft block" id="admClaim">${T("Devenir admin","Become admin")}</button>`
       : members.map(m => { const a = (g.admins || []).includes(m.uid), me = m.uid === myUid();
         return `<div class="rosrow"><span class="rn"><b>${memName(m)}</b>${a ? `<span class="admtag">admin</span>` : ""}${me ? `<small>${T("cet appareil","this device")}</small>` : ""}</span>
-        ${admin && !(a && g.admins.length < 2) ? `<button class="btn ghost" data-adm="${m.uid}" style="flex:0 0 auto;padding:8px 12px;font-size:14px">${a ? T("Retirer admin","Remove admin") : T("Nommer admin","Make admin")}</button>` : ""}</div>`; }).join("")
+        ${admin && !(a && g.admins.length < 2) ? `<button class="btn ghost" data-adm="${esc(m.uid)}" style="flex:0 0 auto;padding:8px 12px;font-size:14px">${a ? T("Retirer admin","Remove admin") : T("Nommer admin","Make admin")}</button>` : ""}</div>`; }).join("")
         + (others.length ? `<p class="muted small" style="margin:8px 0 0">${T(`+ ${pl(others.length, "admin", "admin")} sur un appareil pas encore à jour`, `+ ${pl(others.length, "admin", "admin")} on a device not updated yet`)}</p>` : "")}
     </div>`;
   const $ = id => document.getElementById(id);
@@ -2673,13 +2717,13 @@ SCREENS.group = ({ code }) => {
     const u = b.dataset.adm, cur = g.admins || [], next = cur.includes(u) ? cur.filter(x => x !== u) : [...cur, u];
     if(await adminCall(() => setAdmins(code, next))){ sfx.tap(); render(); }
   });
-  syncGroup();
+  syncGroup(navRender);
 };
 SCREENS.groups = () => {
   setTitle(T("Groupes","Groups"), T("historique partagé en ligne","shared online history")); view.dataset.lay = "cols";
   view.innerHTML = groupCard() + (hasGroups() ? `<p class="muted small" style="margin:0 6px 10px">${T("Touche le nom d'un groupe pour voir ses joueurs, relier les tiens et gérer les admins.","Tap a group's name to see its players, link yours and manage admins.")}</p>` : "");
   bindGroupCard();
-  if(hasGroups()) syncGroup();
+  if(hasGroups()) syncGroup(navRender);
 };
 // Joueurs : groupes d'un joueur de ce téléphone (relié à quel joueur de chaque groupe)
 const playerGroups = id => { const p = byId(id); return p ? state.groups.filter(g => linkOf(g.code, id, p.name)) : []; };
@@ -2690,7 +2734,7 @@ function playerGroupsDialog(id, after){
     ${state.groups.map(g => { const cur = linkOf(g.code, id, p.name) || "";
       return `<div class="rosrow"><span class="rn"><b>${esc(g.name)}</b></span><select class="pick" data-pg="${g.code}">
         <option value="">${T("Pas dans ce groupe","Not in this group")}</option>${cur ? "" : `<option value="+">${T(`Ajouter « ${esc(p.name)} »`, `Add “${esc(p.name)}”`)}</option>`}
-        ${rosterList(g.code).map(r => `<option value="${r.pid}" ${cur===r.pid?"selected":""}>= ${esc(r.name)}</option>`).join("")}</select></div>`; }).join("")}
+        ${rosterList(g.code).map(r => `<option value="${esc(r.pid)}" ${cur===r.pid?"selected":""}>= ${esc(r.name)}</option>`).join("")}</select></div>`; }).join("")}
     <div class="row" style="margin-top:14px"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1">OK</button></div>`;
   dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
   dlg.querySelector('[data-r="1"]').onclick = () => {
@@ -2707,7 +2751,7 @@ function playerGroupsDialog(id, after){
 SCREENS.stats = (params) => {
   setTitle(T("Statistiques","Statistics"), T("historique des parties","game history")); view.dataset.lay = "cols";
   soundButton();
-  if(hasGroups()) syncGroup();
+  if(hasGroups()) syncGroup(navRender);
   const all = shownHistory(), grp = inGroupView();
   const gamesPlayed = [...Object.keys(GAMES).filter(k => all.some(e => e.g === k)), ...[...new Set(all.map(e => e.g))].filter(k => !GAMES[k])];
   const g = params.g && gamesPlayed.includes(params.g) ? params.g : "";
@@ -2738,12 +2782,12 @@ SCREENS.stats = (params) => {
   const winTxt = e => e.w.map(id => esc(e.names[id] || "?")).join(", ");
   const scTxt = e => e.sc ? e.ids.filter(id => e.sc[id] != null).sort((a,b) => isLowGame(e.g) ? e.sc[a]-e.sc[b] : e.sc[b]-e.sc[a]).map(id => `${esc(e.names[id] || "?")} ${fmtNum(e.sc[id])}`).join(" · ") : T("sans score","no score");
   view.innerHTML = `${histViewPicker()}
-    <div class="sfilter">${[["", T("Tous les jeux","All games")], ...gamesPlayed.map(k => [k, gmeta(k).icon + " " + esc(gmeta(k).name)])].map(([k,l]) => `<button class="chip ${k===g?"sel":""}" data-fg="${k}">${l}</button>`).join("")}</div>
+    <div class="sfilter">${[["", T("Tous les jeux","All games")], ...gamesPlayed.map(k => [k, esc(gmeta(k).icon) + " " + esc(gmeta(k).name)])].map(([k,l]) => `<button class="chip ${k===g?"sel":""}" data-fg="${esc(k)}">${l}</button>`).join("")}</div>
     <div class="kpis">
       <div class="kpi"><b>${entries.length}</b><small>${darts ? T("manches","legs") : T("parties","games")}</small></div>
       <div class="kpi"><b>${st.length}</b><small>${T("joueurs","players")}</small></div>
       ${g ? `<div class="kpi"><b>${best ? fmtNum(best[1]) : "–"}</b><small>${best ? esc(best[0].name) : T("record","best")}</small></div>`
-          : `<div class="kpi"><b>${fav ? gmeta(fav[0]).icon : "–"}</b><small>${fav ? T("le plus joué","most played") : ""}</small></div>`}
+          : `<div class="kpi"><b>${fav ? esc(gmeta(fav[0]).icon) : "–"}</b><small>${fav ? T("le plus joué","most played") : ""}</small></div>`}
     </div>
     ${logBtn}
     <div class="card" data-k="swins">${ch("trophy", T("Victoires","Wins"), "", "mustard")}
@@ -2755,8 +2799,8 @@ SCREENS.stats = (params) => {
     ${g ? palmaresCard(g).replace(/<button class="btn ghost block" data-stats[\s\S]*?<\/button>/, "") : ""}
     <div class="card" data-k="shist">${ch("history", T("Historique","History"), pl(entries.length, darts ? "manche" : "partie", darts ? "leg" : "game"), "plain")}
       ${[...entries].reverse().slice(0, 60).map(e => `<div class="hrow"><span class="hd">${date(e.t)}</span>
-        <span class="hm">${g ? "" : `${gmeta(e.g).icon} `}🏆 <b>${winTxt(e)}</b>${g ? "" : ` <span class="muted small">· ${esc(gmeta(e.g).name)}</span>`}<small>${scTxt(e)}</small></span>
-        <button class="hx" data-hdel="${esc(e.k)}" aria-label="${T("Supprimer","Delete")}">✕</button></div>`).join("")}
+        <span class="hm">${g ? "" : `${esc(gmeta(e.g).icon)} `}🏆 <b>${winTxt(e)}</b>${g ? "" : ` <span class="muted small">· ${esc(gmeta(e.g).name)}</span>`}<small>${scTxt(e)}</small></span>
+        ${!grp || !e.by || e.by === myUid() || isGroupAdmin(groupByCode(e.gc)) ? `<button class="hx" data-hdel="${esc(e.k)}" aria-label="${T("Supprimer","Delete")}">✕</button>` : ""}</div>`).join("")}
       ${grp ? "" : `<button class="btn ghost block" id="clearHist" style="margin-top:10px">${g ? T("Effacer l'historique de ce jeu","Clear this game's history") : T("Effacer tout l'historique","Clear all history")}</button>`}
     </div>`;
   bindLog(); bindGroupCard();
