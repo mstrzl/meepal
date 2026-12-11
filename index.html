@@ -20,7 +20,7 @@
   let sys = /^#(dark|light)$/.test(location.hash) ? location.hash.slice(1) : null, pref = "auto";
   let ui = "tactile";
   try { const st = JSON.parse(localStorage.getItem("compagnon-jeux-v1")) || {}; pref = st.theme || "auto"; ui = st.ui || "tactile"; } catch(e){}
-  if(ui === "tactile") document.documentElement.dataset.ui = "tactile";
+  document.documentElement.dataset.ui = ui === "tactile" ? "tactile" : "classic";
   const mq = window.matchMedia ? matchMedia("(prefers-color-scheme: dark)") : null;
   function apply(){
     const eff = pref !== "auto" ? pref : (sys || (mq && mq.matches ? "dark" : "light"));
@@ -770,6 +770,93 @@
   .destpick{gap:8px}
   .destpick .chip{font-size:15px;height:42px}
   .hvpick{margin-bottom:6px}
+  /* ============ Style « Verre » (data-ui=classic) : façon Liquid Glass d'iOS ============
+     fond coloré flou, surfaces translucides dépolies, reflets en haut des bords, boutons en capsules */
+  :root[data-ui=classic]{
+    --glass:rgba(255,255,255,.46); --glass-strong:rgba(255,255,255,.68); --glass-soft:rgba(255,255,255,.34);
+    --glass-rim:rgba(255,255,255,.75); --glass-line:rgba(120,70,40,.14); --glass-hi:rgba(255,255,255,.9);
+    --glass-sh:0 10px 30px -12px rgba(90,40,15,.28), 0 2px 6px -2px rgba(90,40,15,.12);
+    --glass-blur:blur(22px) saturate(185%);
+    --edge:rgba(120,70,40,.12); --edge-strong:rgba(120,70,40,.2);
+  }
+  :root[data-ui=classic][data-theme=dark]{
+    --glass:rgba(48,34,28,.48); --glass-strong:rgba(70,52,44,.62); --glass-soft:rgba(255,255,255,.07);
+    --glass-rim:rgba(255,255,255,.16); --glass-line:rgba(255,255,255,.08); --glass-hi:rgba(255,255,255,.28);
+    --glass-sh:0 12px 34px -12px rgba(0,0,0,.7), 0 2px 6px -2px rgba(0,0,0,.4);
+    --edge:rgba(255,255,255,.08); --edge-strong:rgba(255,255,255,.14);
+  }
+  /* fond : taches de couleur floues (le verre a besoin de quelque chose à flouter) */
+  [data-ui=classic] body{background:transparent}
+  [data-ui=classic] .gtile::before{display:none}
+  [data-ui=classic] body::before{content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;filter:blur(40px);
+    background:radial-gradient(38% 30% at 12% 8%, color-mix(in srgb,var(--primary) 55%,transparent), transparent 70%),
+      radial-gradient(34% 28% at 92% 18%, color-mix(in srgb,var(--secondary) 65%,transparent), transparent 70%),
+      radial-gradient(40% 32% at 80% 78%, color-mix(in srgb,var(--tertiary) 50%,transparent), transparent 70%),
+      radial-gradient(36% 30% at 8% 70%, color-mix(in srgb,#8a5cf0 34%,transparent), transparent 70%),
+      radial-gradient(30% 24% at 50% 45%, color-mix(in srgb,var(--g) 22%,transparent), transparent 70%)}
+  [data-ui=classic][data-theme=dark] body::before{opacity:.8}
+  /* surfaces en verre dépoli (le flou seulement sur les grandes surfaces, pour rester fluide) */
+  [data-ui=classic] .card,[data-ui=classic] .kpi,[data-ui=classic] .ttile,[data-ui=classic] dialog,[data-ui=classic] .toast{
+    background:var(--glass);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+    box-shadow:inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-rim), var(--glass-sh);border-radius:26px}
+  [data-ui=classic] .kpi,[data-ui=classic] .ttile{border-radius:22px}
+  [data-ui=classic] .toast{color:var(--on-surface);background:var(--glass-strong)}
+  [data-ui=classic] dialog{background:var(--glass-strong);border-radius:32px}
+  [data-ui=classic] dialog::backdrop{background:rgba(30,15,8,.22);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  [data-ui=classic] .ch{background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 20%,transparent),color-mix(in srgb,var(--tone) 8%,transparent));
+    border-bottom:1px solid var(--glass-line);border-radius:26px 26px 0 0}
+  [data-ui=classic] .ci{background:linear-gradient(180deg,color-mix(in srgb,var(--tone) 70%,#fff),var(--tone));border-radius:12px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 4px 10px -4px var(--tone)}
+  /* éléments posés sur le verre : verre plus clair, sans flou */
+  [data-ui=classic] .bid,[data-ui=classic] .fs,[data-ui=classic] .fp,[data-ui=classic] .pitem,[data-ui=classic] .tile,[data-ui=classic] .preset:not(.on),
+  [data-ui=classic] .card .card{background:var(--glass-soft);box-shadow:inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-rim);border-radius:20px}
+  [data-ui=classic] .bid.done{background:color-mix(in srgb,var(--g) 10%,var(--glass-soft))}
+  [data-ui=classic] .bid.current{background:color-mix(in srgb,var(--secondary) 30%,var(--glass-soft));box-shadow:inset 0 1px 0 var(--glass-hi), inset 0 0 0 2px color-mix(in srgb,var(--secondary) 80%,#fff), 0 6px 18px -8px var(--secondary)}
+  [data-ui=classic] .pitem.off{background:transparent;box-shadow:inset 0 0 0 1px var(--glass-line);opacity:.8}
+  /* puces, touches, segments : petites capsules de verre */
+  [data-ui=classic] .chip,[data-ui=classic] .stepper button,[data-ui=classic] .dmul button,[data-ui=classic] .embtn,[data-ui=classic] .pickcell .ed button,
+  [data-ui=classic] .wcell:not(.on):not(.win):not(.off){background:var(--glass-strong);color:var(--on-surface);
+    box-shadow:inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-rim), 0 3px 8px -4px rgba(60,30,10,.25);border-radius:16px}
+  [data-ui=classic] .chip:active,[data-ui=classic] .stepper button:active,[data-ui=classic] .dmul button:active,[data-ui=classic] .ttile:active{transform:scale(.95)}
+  [data-ui=classic] .chip.sel,[data-ui=classic] .dmul button.on,[data-ui=classic] .preset.on{color:#fff;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--g) 72%,rgba(255,255,255,.6)),color-mix(in srgb,var(--g) 88%,transparent));
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6), inset 0 0 0 1px color-mix(in srgb,var(--g) 60%,#fff), 0 6px 14px -6px var(--g)}
+  [data-ui=classic] .chip.no{background:transparent;box-shadow:inset 0 0 0 1px var(--glass-line);opacity:.5}
+  [data-ui=classic] .seg,[data-ui=classic] .sumbar,[data-ui=classic] .pbar,[data-ui=classic] .bar .bt,[data-ui=classic] .dslot:not(.on):not(.sum){
+    background:var(--glass-soft);box-shadow:inset 0 1px 2px rgba(60,30,10,.12), inset 0 0 0 1px var(--glass-line);border-radius:18px}
+  [data-ui=classic] .seg button.on,[data-ui=classic] .dslot.on{background:var(--glass-strong);border-radius:14px;
+    box-shadow:inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-rim), 0 3px 10px -4px rgba(60,30,10,.3)}
+  /* boutons : capsules de verre teinté */
+  [data-ui=classic] .btn{border-radius:999px;color:#fff;
+    background:linear-gradient(180deg,color-mix(in srgb,var(--g) 70%,rgba(255,255,255,.7)),color-mix(in srgb,var(--g) 90%,transparent) 55%,color-mix(in srgb,var(--g) 96%,#000));
+    -webkit-backdrop-filter:blur(12px) saturate(170%);backdrop-filter:blur(12px) saturate(170%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.65), inset 0 -1px 0 rgba(255,255,255,.18), inset 0 0 0 1px color-mix(in srgb,var(--g) 55%,#fff), 0 8px 20px -8px var(--g)}
+  [data-ui=classic] .btn:active{transform:scale(.97)}
+  [data-ui=classic] .btn.soft,[data-ui=classic] .btn.ghost{color:color-mix(in srgb,var(--g) 85%,#000);background:var(--glass-strong);
+    box-shadow:inset 0 1px 0 var(--glass-hi), inset 0 0 0 1px var(--glass-rim), 0 6px 16px -8px rgba(60,30,10,.3)}
+  [data-ui=classic][data-theme=dark] .btn.soft,[data-ui=classic][data-theme=dark] .btn.ghost{color:color-mix(in srgb,var(--g) 55%,#fff)}
+  [data-ui=classic] .btn.danger{--g:#d23c2e}
+  [data-ui=classic] .btn:disabled{background:var(--glass-soft);color:color-mix(in srgb,var(--on-surface) 40%,transparent);box-shadow:inset 0 0 0 1px var(--glass-line)}
+  /* champs de saisie */
+  [data-ui=classic] input[type=text],[data-ui=classic] .fs input.fin,[data-ui=classic] textarea,[data-ui=classic] select.pick{background:var(--glass-soft);border:0;
+    box-shadow:inset 0 1px 3px rgba(60,30,10,.14), inset 0 0 0 1px var(--glass-line);border-radius:16px}
+  [data-ui=classic] input[type=text]:focus,[data-ui=classic] textarea:focus{box-shadow:inset 0 0 0 2px var(--g), 0 0 0 4px color-mix(in srgb,var(--g) 20%,transparent)}
+  [data-ui=classic] .tgl{background:var(--glass-soft);box-shadow:inset 0 0 0 1px var(--glass-line)}
+  [data-ui=classic] .tgl:checked{background:color-mix(in srgb,var(--tertiary) 85%,transparent)}
+  [data-ui=classic] .tgl::after{background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25), inset 0 0 0 1px rgba(255,255,255,.8)}
+  /* barres du haut et du bas flottantes en verre */
+  [data-ui=classic] header{background:color-mix(in srgb,var(--paper) 40%,transparent);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
+    box-shadow:inset 0 -1px 0 var(--glass-line)}
+  [data-ui=classic] body[data-game] header{background:color-mix(in srgb,var(--g) 78%,transparent);box-shadow:inset 0 -1px 0 rgba(255,255,255,.25), 0 8px 24px -14px var(--g)}
+  [data-ui=classic] .footer:not(.side) .inner{background:none}
+  [data-ui=classic] .footer:not(.side) .inner .btn{box-shadow:inset 0 1px 0 rgba(255,255,255,.65), inset 0 0 0 1px color-mix(in srgb,var(--g) 55%,#fff), 0 12px 28px -10px var(--g), 0 2px 8px rgba(0,0,0,.12)}
+  [data-ui=classic] .footer.side .btn{border-radius:26px}
+  /* tuiles de jeux : couleur vive sous un reflet de verre */
+  [data-ui=classic] .gtile,[data-ui=classic] .hero{box-shadow:inset 0 1px 0 rgba(255,255,255,.55), inset 0 0 0 1px rgba(255,255,255,.28), 0 12px 26px -12px var(--c3, rgba(0,0,0,.4));border-radius:28px}
+  [data-ui=classic] .gtile::after,[data-ui=classic] .hero::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+    background:linear-gradient(165deg,rgba(255,255,255,.32),rgba(255,255,255,.06) 38%,transparent 55%)}
+  [data-ui=classic] .bidval,[data-ui=classic] .seat,[data-ui=classic] .dslot.sum{box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 3px 8px -3px var(--g)}
+  [data-ui=classic] .bid.unset .bidval{background:var(--glass-soft);box-shadow:inset 0 0 0 1px var(--glass-line)}
 </style>
 </head>
 <body>
@@ -792,7 +879,7 @@
    Données stockées localement (localStorage) sur l'appareil.
    ============================================================ */
 
-const APP_VERSION = "2.33.0";
+const APP_VERSION = "2.34.0";
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
   // textes en accesseurs : ils suivent la langue choisie (T)
@@ -1516,12 +1603,11 @@ function soundButton(){
 
 /* ---------- Style d'interface : « tactile » (défaut) ou « classique » ; bouton A|B pour comparer ---------- */
 function applyUi(){
-  if((state.ui || "tactile") === "tactile") document.documentElement.dataset.ui = "tactile";
-  else delete document.documentElement.dataset.ui;
+  document.documentElement.dataset.ui = (state.ui || "tactile") === "tactile" ? "tactile" : "classic";   // classic = style « Verre »
 }
 function toggleUi(){
   state.ui = (state.ui || "tactile") === "tactile" ? "classic" : "tactile"; save(); applyUi(); sfx.tap();
-  toast(state.ui === "tactile" ? T("Interface tactile","Tactile interface") : T("Interface classique","Classic interface"));
+  toast(state.ui === "tactile" ? T("Interface tactile","Tactile interface") : T("Interface verre","Glass interface"));
   if(stack[stack.length-1].screen === "settings") render();
 }
 function uiButton(){
@@ -1561,7 +1647,7 @@ SCREENS.settings = () => {
       <p class="muted small" style="margin:0 0 10px">${T("Thème de l'application","App theme")}</p>
       <div class="seg">${Object.entries(THEMES).map(([k,t]) => `<button data-th="${k}" class="${th===k?"on":""}">${t.l}</button>`).join("")}</div>
       <p class="muted small" style="margin:14px 0 10px">${T("Style de l'interface","Interface style")}</p>
-      <div class="seg">${[["tactile",T("Tactile","Tactile")],["classic",T("Classique","Classic")]].map(([k,l]) => `<button data-ui="${k}" class="${(state.ui||"tactile")===k?"on":""}">${l}</button>`).join("")}</div>
+      <div class="seg">${[["tactile",T("Tactile","Tactile")],["classic",T("Verre","Glass")]].map(([k,l]) => `<button data-ui="${k}" class="${(state.ui||"tactile")===k?"on":""}">${l}</button>`).join("")}</div>
       <label class="switchrow" style="margin-top:14px"><span><b>${T("Bouton A|B en haut","A|B button at the top")}</b><small>${T("pour passer d'un style à l'autre sur n'importe quel écran","to switch between styles on any screen")}</small></span>
         <input type="checkbox" class="tgl" id="uiCmp" ${state.uiCompare===false?"":"checked"}></label>
     </div>
