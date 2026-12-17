@@ -857,6 +857,8 @@
     background:linear-gradient(165deg,rgba(255,255,255,.32),rgba(255,255,255,.06) 38%,transparent 55%)}
   [data-ui=classic] .bidval,[data-ui=classic] .seat,[data-ui=classic] .dslot.sum{box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 3px 8px -3px var(--g)}
   [data-ui=classic] .bid.unset .bidval{background:var(--glass-soft);box-shadow:inset 0 0 0 1px var(--glass-line)}
+  /* bouton « Manche suivante » : couleur sarcelle pour trancher avec les autres boutons */
+  .btn.go:not(:disabled){--g:var(--tertiary);--g-deep:#1c6158}
 </style>
 </head>
 <body>
@@ -879,7 +881,7 @@
    Données stockées localement (localStorage) sur l'appareil.
    ============================================================ */
 
-const APP_VERSION = "2.35.0";
+const APP_VERSION = "2.36.0";
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
   // textes en accesseurs : ils suivent la langue choisie (T)
@@ -1799,13 +1801,7 @@ SCREENS.home = () => {
   soundButton();
   const gameTiles = ordered(Object.keys(GAMES), "games").map(gid => {
     const g = GAMES[gid], cur = state.games[g.id];
-    let live = "";
-    if(cur && cur.started){
-      if(g.kind === "bid" && cur.rounds && cur.rounds.length) live = T(`En cours · manche ${cur.rounds.length}`, `Round ${cur.rounds.length}`);
-      if(g.kind === "yams") live = T("Partie en cours","In progress");
-      if(g.kind === "flip") live = T(`En cours · manche ${(cur.f?.rounds.length||0)+1}`, `Round ${(cur.f?.rounds.length||0)+1}`);
-      if(g.kind === "darts") live = T("Partie en cours","In progress");
-    }
+    const live = cur && cur.started ? liveLabel(g, cur) : "";
     return `<button class="gtile g-${g.id}" data-game="${g.id}" data-tid="${g.id}">${ART[g.id]}${live?`<span class="live">${live}</span>`:""}
       <b>${g.name}</b><small>${g.sub.split(" · ")[0]}</small></button>`;
   }).join("") + `<button class="gtile soon" data-soon>${ART.soon}<span class="live cs">${T("Suggérer","Suggest")}</span><b>${T("Nouveau jeu","New game")}</b><small>${T("propose un jeu à ajouter","suggest a game to add")}</small></button>`;
@@ -3045,12 +3041,82 @@ function rikikiSchedule(game){
   return up.concat(down.slice(1));
 }
 
+/* ---------- Parties interrompues (mises de côté, reprises plus tard) ---------- */
+function liveLabel(G, g){
+  if(G.kind === "bid") return g.rounds && g.rounds.length ? T(`En cours · manche ${g.rounds.length}`, `Round ${g.rounds.length}`) : "";
+  if(G.kind === "flip") return T(`En cours · manche ${(g.f?.rounds.length||0)+1}`, `Round ${(g.f?.rounds.length||0)+1}`);
+  return T("Partie en cours","In progress");
+}
+function gameHasProgress(G, g){
+  if(!g || !(g.started || g._resume)) return false;
+  if(G.kind === "bid") return !!(g.rounds && (g.rounds.length > 1 || (g.rounds[0] && Object.keys(g.rounds[0].bids||{}).length)));
+  if(G.kind === "yams") return !!(g.y && g.y.log && g.y.log.length);
+  if(G.kind === "flip") return !!(g.f && (g.f.rounds.length || Object.keys(g.f.cur||{}).length));
+  if(G.kind === "darts") return !!(g.d && ((g.d.log||[]).length || (g.d.darts||[]).length));
+  return false;
+}
+function resetGame(game){
+  game.rounds = []; game.started = false; game.viewRound = null; game._resume = false; delete game._prevOrder;
+  game.y = null; game.f = null; game.d = null;
+}
+// met la partie en cours de côté (copie complète) ; renvoie true si elle avait commencé
+function shelveGame(gid){
+  const G = GAMES[gid], g = state.games[gid];
+  if(!gameHasProgress(G, g)) return false;
+  const snap = JSON.parse(JSON.stringify(g));
+  if(snap._resume && snap._prevOrder) snap.order = snap._prevOrder;
+  delete snap.seats; delete snap._resume; delete snap._prevOrder;
+  snap.started = true; snap.viewRound = null;
+  const L = (state.paused = state.paused || {})[gid] = state.paused[gid] || [];
+  L.unshift({ t: Date.now(), g: snap });
+  if(L.length > 10) L.length = 10;
+  return true;
+}
+function resumeShelved(gid, i){
+  const L = (state.paused || {})[gid] || [], e = L[i];
+  if(!e) return;
+  if(e.g.order.some(id => !byId(id))){ toast(T("Un joueur de cette partie a été supprimé","A player of this game was deleted")); return; }
+  L.splice(i, 1);
+  const had = shelveGame(gid);          // la partie en cours (s'il y en a une) prend sa place dans la liste
+  const cur = getGame(gid), seats = cur.seats;
+  Object.keys(cur).forEach(k => delete cur[k]);
+  Object.assign(cur, e.g, { seats });
+  if(!L.length) delete state.paused[gid];
+  save(); sfx.ping();
+  toast(had ? T("Partie reprise · l'autre est mise de côté","Game resumed · the other one is set aside") : T("Partie reprise","Game resumed"));
+  render();
+}
+function shelvedCard(gid){
+  const L = (state.paused || {})[gid] || [];
+  if(!L.length) return "";
+  const G = GAMES[gid];
+  const when = t => new Date(t).toLocaleString(LANG === "en" ? "en-GB" : "fr-BE", { weekday:"short", day:"numeric", month:"short", hour:"2-digit", minute:"2-digit" });
+  return `<div class="card" data-k="paused">${ch("history", T("Parties interrompues","Paused games"), "", "teal")}
+    <p class="muted small" style="margin:6px 0 10px">${T("Reprends une partie là où vous l'aviez laissée.","Pick up a game where you left it.")}</p>
+    ${L.map((e, i) => {
+      const missing = e.g.order.some(id => !byId(id));
+      const names = e.g.order.map(id => byId(id) ? esc(byId(id).name) : "?").join(", ");
+      return `<div class="pitem" style="display:flex;align-items:center;gap:10px;padding:10px 12px;margin-bottom:8px">
+        <div style="flex:1;min-width:0"><b style="display:block">${names}</b><small class="muted">${esc(when(e.t))} · ${esc(liveLabel(G, e.g))}${missing ? " · " + T("joueur supprimé","player deleted") : ""}</small></div>
+        <button class="btn go" data-resume="${i}" style="flex:none;padding:10px 16px" ${missing?"disabled":""}>${T("Reprendre","Resume")}</button>
+        <button class="iconbtn" data-unshelve="${i}" aria-label="${T("Supprimer","Delete")}">✕</button></div>`;
+    }).join("")}</div>`;
+}
+function bindShelved(gid){
+  view.querySelectorAll("[data-resume]").forEach(b => b.onclick = () => resumeShelved(gid, +b.dataset.resume));
+  view.querySelectorAll("[data-unshelve]").forEach(b => b.onclick = async () => {
+    if(!await confirmBox(T("Supprimer cette partie interrompue ?","Delete this paused game?"), T("Supprimer","Delete"))) return;
+    const L = state.paused[gid]; L.splice(+b.dataset.unshelve, 1); if(!L.length) delete state.paused[gid];
+    save(); render();
+  });
+}
+
 function gameSetup(gid){
   const G = GAMES[gid], game = getGame(gid);
   game.order = game.order.filter(byId);
   const resuming = !!(game._resume && (G.kind === "bid" ? game.rounds.length : G.kind === "yams" ? game.y : G.kind === "flip" ? game.f : game.d));
   view.dataset.lay = "cols";
-  view.innerHTML = `
+  view.innerHTML = `${resuming ? "" : shelvedCard(gid)}
     <div class="card">
       ${ch("group",T("Qui joue ?","Who's playing?"),'<span id="tg"></span>',"g")}
       <p class="muted small" style="margin:6px 0 10px">${T("Coche les joueurs présents et glisse ⠿ pour les mettre dans l'ordre de la table (sens du jeu).","Tick the players who are here and drag ⠿ to put them in table order (direction of play).")}</p>
@@ -3068,7 +3134,7 @@ function gameSetup(gid){
     ${G.kind === "darts" && !resuming ? `<div class="card" id="dartOpts"></div>` : ""}
     ${hasGroups() ? `<div class="card" data-k="dest">${ch("group", T("Résultats enregistrés dans","Results saved to"), "", "teal")}${destPicker()}</div>` : ""}
     ${palmaresCard(gid)}`;
-  bindPalmares(); bindDestPicker();
+  bindPalmares(); bindDestPicker(); bindShelved(gid);
   let dealer = game.order[game.dealerIdx] || game.order[0];
   let spinning = false;
 
@@ -3433,8 +3499,8 @@ function gameRound(gid){
     };
   } else if(isLast){
     const f = !scoring && SIDE_MQ.matches
-      ? footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}><span class="sico">›</span>${T("Manche suivante","Next round")}</button><button class="btn ghost" id="endWin"><span class="sico">🏆</span>${T("Fin de partie","Game over")}</button>`, true)
-      : footer(`<button class="btn" id="nextBtn" ${canGo?"":"disabled"}>${scoring && allSet && !sumBad && !complete ? T("Remplis les plis réalisés","Fill in the tricks won") : T("Manche suivante ›","Next round ›")}</button>`);
+      ? footer(`<button class="btn go" id="nextBtn" ${canGo?"":"disabled"}><span class="sico">›</span>${T("Manche suivante","Next round")}</button><button class="btn ghost" id="endWin"><span class="sico">🏆</span>${T("Fin de partie","Game over")}</button>`, true)
+      : footer(`<button class="btn go" id="nextBtn" ${canGo?"":"disabled"}>${scoring && allSet && !sumBad && !complete ? T("Remplis les plis réalisés","Fill in the tricks won") : T("Manche suivante ›","Next round ›")}</button>`);
     const ew2 = f.querySelector("#endWin"); if(ew2) ew2.onclick = () => pickWinners(gid, game);
     f.querySelector("#nextBtn").onclick = () => {
       sfx.pop();
@@ -3521,8 +3587,10 @@ function gameMenu(gid){
       if(G.kind === "flip"){ if(await confirmBox(T("Annuler la dernière manche validée ?","Undo the last confirmed round?"), T("Annuler","Undo"))){ game.f.cur = game.f.rounds.pop(); game.f.over = false; unrecordGame(gid, game); save(); render(); } return; }
       if(await confirmBox(T("Supprimer la dernière manche ?","Delete the last round?"), T("Supprimer","Delete"))){ game.rounds.pop(); game.viewRound=null; unrecordGame(gid, game); save(); render(); }
     } else if(m === "new"){
-      if(await confirmBox(T("Commencer une nouvelle partie ? La partie actuelle sera effacée.","Start a new game? The current game will be deleted."), T("Nouvelle partie","New game"))){
-        game.rounds = []; game.started = false; game.viewRound = null; game._resume = false; game.y = null; game.f = null; game.d = null; save(); render();
+      const keep = gameHasProgress(G, game);
+      if(await confirmBox(keep ? T("Commencer une nouvelle partie ? La partie actuelle sera mise de côté : tu pourras la reprendre depuis l'écran de préparation.","Start a new game? The current game will be set aside: you can resume it from the setup screen.") : T("Commencer une nouvelle partie ?","Start a new game?"), T("Nouvelle partie","New game"))){
+        if(shelveGame(gid)) toast(T("Partie mise de côté","Game set aside"));
+        resetGame(game); save(); render();
       }
     }
   });
@@ -3733,7 +3801,7 @@ function dartsPlay(gid){
     view.innerHTML = `<div class="card center"><div style="font-size:40px">🎯</div><div style="font-size:21px;font-weight:800">${T(`${esc(byId(D.winner).name)} gagne la manche !`, `${esc(byId(D.winner).name)} wins the leg!`)}</div>
       <p class="muted">${T(`Moyenne : ${avg(D.winner)} points par volée`, `Average: ${avg(D.winner)} points per visit`)}</p></div>${board}${palmaresCard(gid)}`;
     bindPalmares();
-    const f = footer(`<div class="row"><button class="btn ghost" id="undoWin" style="flex:none;padding-inline:16px">↶ ${T("Annuler","Undo")}</button><button class="btn" id="again">${T("Manche suivante","Next leg")}</button></div>`);
+    const f = footer(`<div class="row"><button class="btn ghost" id="undoWin" style="flex:none;padding-inline:16px">↶ ${T("Annuler","Undo")}</button><button class="btn go" id="again">${T("Manche suivante","Next leg")}</button></div>`);
     f.querySelector("#undoWin").onclick = () => { sfx.tap(); unrecordGame(gid, game); dartsUndo(game); save(); render(); };
     f.querySelector("#again").onclick = () => { dartsNewLeg(game, (D.first + 1) % n); save(); sfx.pop(); render(); };
     return;
@@ -3863,7 +3931,7 @@ function flipPlay(gid){
     };
   });
 
-  const f = footer(`<button class="btn" id="valid">${T("Valider la manche","Confirm round")} ${F.rounds.length+1} ›</button>`);
+  const f = footer(`<button class="btn go" id="valid">${T("Valider la manche","Confirm round")} ${F.rounds.length+1} ›</button>`);
   f.querySelector("#valid").onclick = async () => {
     if(document.activeElement && document.activeElement.blur) document.activeElement.blur();
     const empty = game.order.filter(id => { const e = cur[id]; return !e || (!e.bust && e.v == null); });
