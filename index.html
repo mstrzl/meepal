@@ -859,6 +859,10 @@
   [data-ui=classic] .bid.unset .bidval{background:var(--glass-soft);box-shadow:inset 0 0 0 1px var(--glass-line)}
   /* bouton « Manche suivante » : couleur sarcelle pour trancher avec les autres boutons */
   .btn.go:not(:disabled){--g:var(--tertiary);--g-deep:#1c6158}
+  .wsrows{display:flex;flex-direction:column;gap:8px}
+  .wsrow{display:flex;gap:8px;align-items:center}
+  .wsrow .chip{flex:1;justify-content:flex-start;text-align:left}
+  .wsin{width:86px;flex:none;text-align:center}
 </style>
 </head>
 <body>
@@ -881,7 +885,7 @@
    Données stockées localement (localStorage) sur l'appareil.
    ============================================================ */
 
-const APP_VERSION = "2.36.0";
+const APP_VERSION = "2.37.0";
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
   // textes en accesseurs : ils suivent la langue choisie (T)
@@ -1918,7 +1922,18 @@ function unrecordGame(gid, game){
   const old = state.history.find(e => e.k === k); if(old && old.gc) groupDel(k, old.gc);
   state.history = state.history.filter(e => e.k !== k);
 }
-const isLowGame = gid => !!(GAMES[gid] && GAMES[gid].low);
+const isLowGame = gid => {
+  if(GAMES[gid]) return !!GAMES[gid].low;
+  let lo = 0, hi = 0;
+  allHistoryEntries().forEach(e => {
+    if(e.g !== gid || !e.sc) return;
+    const ws = e.w.map(id => e.sc[id]).filter(v => v != null), others = e.ids.filter(id => !e.w.includes(id)).map(id => e.sc[id]).filter(v => v != null);
+    if(!ws.length || !others.length) return;
+    if(Math.min(...ws) < Math.min(...others)) lo++; else if(Math.max(...ws) > Math.max(...others)) hi++;
+  });
+  return lo > hi;
+};
+const allHistoryEntries = () => [...(state.history || []), ...Object.values(state.groupCaches || {}).flat()];
 /* nom et emoji d'un jeu de l'historique : jeu de l'app, ou jeu de la ludothèque (clé « s:<id> ») */
 function gmeta(k){
   if(GAMES[k]) return { name:GAMES[k].name, icon:GAMES[k].icon };
@@ -1944,19 +1959,20 @@ function emojiPicker(cur, cb){
 }
 /* noter une partie d'un jeu de la ludothèque (sans compteur dans l'app) : qui a joué, qui a gagné */
 function logShelfWin(x, onDone){
-  const played = new Set(), won = new Set();
+  const played = new Set(), won = new Set(), scores = {};
   const draw = () => {
     document.getElementById("dlgBody").innerHTML = `
       <p style="margin:0 0 4px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${esc(x.em || "🎲")} ${esc(x.name)}</p>
       <p class="muted small" style="margin:0 0 10px">${T("Touche les joueurs de la partie, puis le ou les gagnants.","Tap the players of the game, then the winner(s).")}</p>
       ${state.players.length ? `<div class="subh" style="margin-top:6px">${T("Qui a joué ?","Who played?")}</div>
       <div class="chiprow" style="margin:8px 0 6px">${state.players.map(p => `<button class="chip wide ${played.has(p.id)?"sel":""}" data-pl="${p.id}">${esc(p.name)}</button>`).join("")}</div>
-      <div class="subh">${T("Qui a gagné ?","Who won?")}</div>
-      <div class="chiprow" style="margin:8px 0 16px">${played.size ? state.players.filter(p => played.has(p.id)).map(p => `<button class="chip wide ${won.has(p.id)?"sel":""}" data-wn="${p.id}">🏆 ${esc(p.name)}</button>`).join("") : `<span class="muted small">${T("Choisis d'abord les joueurs.","Pick the players first.")}</span>`}</div>`
+      <div class="subh">${T("Qui a gagné ? Scores facultatifs","Who won? Scores optional")}</div>
+      <div style="margin:8px 0 16px">${played.size ? winScoreRows(state.players.filter(p => played.has(p.id)).map(p => p.id), won, scores) : `<span class="muted small">${T("Choisis d'abord les joueurs.","Pick the players first.")}</span>`}</div>`
       : `<p class="muted">${T("Ajoute d'abord des joueurs (outil Joueurs).","Add players first (Players tool).")}</p>`}
       <div class="row"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1" ${won.size?"":"disabled"}>${T("Enregistrer","Save")}</button></div>`;
     dlg.querySelectorAll("[data-pl]").forEach(b => b.onclick = () => { sfx.tap(); const id = b.dataset.pl; played.has(id) ? (played.delete(id), won.delete(id)) : played.add(id); draw(); });
     dlg.querySelectorAll("[data-wn]").forEach(b => b.onclick = () => { sfx.tap(); const id = b.dataset.wn; won.has(id) ? won.delete(id) : won.add(id); draw(); });
+    bindScoreInputs(scores);
     dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
     dlg.querySelector('[data-r="1"]').onclick = async () => {
       dlg.close();
@@ -1964,7 +1980,7 @@ function logShelfWin(x, onDone){
       const dest = await chooseDest(ids); if(dest === null) return;
       ids.forEach(id => names[id] = byId(id).name);
       const t = Date.now();
-      const ent = { k:"s:" + x.id + ":" + t, g:"s:" + x.id, t, ids, names, sc:null, w:ids.filter(id => won.has(id)), n:x.name, em:x.em || "🎲" };
+      const ent = { k:"s:" + x.id + ":" + t, g:"s:" + x.id, t, ids, names, sc:parseScores(ids, scores), w:ids.filter(id => won.has(id)), n:x.name, em:x.em || "🎲" };
       if(dest) ent.gc = dest;
       (state.history = state.history || []).push(ent); groupPut(ent);
       save(); sfx.ping(); toast(T("Victoire enregistrée !","Win saved!"));
@@ -3544,19 +3560,35 @@ function historyTable(game, ri, scoring){
 }
 
 /* jeux sans score (Pili Pili) : on note le ou les gagnants, puis la partie se termine */
+/* lignes « gagnant + score facultatif » (pickWinners, logShelfWin) ; won = Set, scores = {id: texte} */
+function winScoreRows(ids, won, scores){
+  return `<div class="wsrows">${ids.map(id => `<div class="wsrow ${won.has(id)?"on":""}">
+    <button class="chip wide ${won.has(id)?"sel":""}" data-wn="${id}">🏆 ${esc(byId(id).name)}</button>
+    <input type="text" inputmode="decimal" class="wsin" data-sc="${id}" value="${esc(scores[id] || "")}" placeholder="${T("score","score")}" aria-label="${T("Score de","Score of")} ${esc(byId(id).name)}"></div>`).join("")}</div>`;
+}
+function bindScoreInputs(scores){
+  dlg.querySelectorAll("[data-sc]").forEach(i => i.oninput = () => { scores[i.dataset.sc] = i.value; });
+}
+// scores saisis → { id: nombre } (null si aucun)
+function parseScores(ids, scores){
+  const o = {};
+  ids.forEach(id => { const v = String(scores[id] || "").trim().replace(",", ".").replace(/\s/g, ""); if(v !== "" && isFinite(+v)) o[id] = +v; });
+  return Object.keys(o).length ? o : null;
+}
 function pickWinners(gid, game){
-  const sel = new Set();
+  const sel = new Set(), scores = {};
   const draw = () => {
     document.getElementById("dlgBody").innerHTML = `
       <p style="margin:0 0 4px;font-size:19px;font-family:Fredoka,sans-serif;font-weight:600">${T("Qui a gagné ?","Who won?")}</p>
-      <p class="muted small" style="margin:0 0 12px">${T("Touche le gagnant (plusieurs en cas d'égalité). La partie sera enregistrée dans l'historique.","Tap the winner (several for a tie). The game will be saved to the history.")}</p>
-      <div class="chiprow" style="margin-bottom:16px">${game.order.map(id => `<button class="chip wide ${sel.has(id)?"sel":""}" data-w="${id}">${esc(byId(id).name)}</button>`).join("")}</div>
-      <div class="row"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1" ${sel.size?"":"disabled"}>${T("Enregistrer","Save")}</button></div>`;
-    dlg.querySelectorAll("[data-w]").forEach(b => b.onclick = () => { sfx.tap(); sel.has(b.dataset.w) ? sel.delete(b.dataset.w) : sel.add(b.dataset.w); draw(); });
+      <p class="muted small" style="margin:0 0 12px">${T("Touche le gagnant (plusieurs en cas d'égalité). Les scores sont facultatifs. La partie sera enregistrée dans l'historique.","Tap the winner (several for a tie). Scores are optional. The game will be saved to the history.")}</p>
+      ${winScoreRows(game.order, sel, scores)}
+      <div class="row" style="margin-top:16px"><button class="btn ghost" data-r="0">${T("Annuler","Cancel")}</button><button class="btn" data-r="1" ${sel.size?"":"disabled"}>${T("Enregistrer","Save")}</button></div>`;
+    bindScoreInputs(scores);
+    dlg.querySelectorAll("[data-wn]").forEach(b => b.onclick = () => { sfx.tap(); sel.has(b.dataset.wn) ? sel.delete(b.dataset.wn) : sel.add(b.dataset.wn); draw(); });
     dlg.querySelector('[data-r="0"]').onclick = () => dlg.close();
     dlg.querySelector('[data-r="1"]').onclick = () => {
       dlg.close();
-      recordGame(gid, game, null, game.order.filter(id => sel.has(id)));
+      recordGame(gid, game, parseScores(game.order, scores), game.order.filter(id => sel.has(id)));
       game.rounds = []; game.started = false; game.viewRound = null; save(); sfx.ping();
       toast(T("Victoire enregistrée !","Win saved!")); render();
     };
