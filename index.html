@@ -861,8 +861,9 @@
   .btn.go:not(:disabled){--g:var(--tertiary);--g-deep:#1c6158}
   .wsrows{display:flex;flex-direction:column;gap:8px}
   .wsrow{display:flex;gap:8px;align-items:center}
-  .wsrow .chip{flex:1;justify-content:flex-start;text-align:left}
-  .wsin{width:86px;flex:none;text-align:center}
+  .wsrow .chip{flex:1 1 0;min-width:0;width:auto;display:flex;align-items:center;justify-content:flex-start;gap:6px;text-align:left;white-space:nowrap}
+  .wsrow .chip .wsn{overflow:hidden;text-overflow:ellipsis;min-width:0}
+  .wsrow input[type=text].wsin{width:96px;flex:0 0 96px;margin:0;padding:12px 8px;text-align:center}
   .sesshead{display:flex;align-items:center;gap:12px}
   .sessic{font-size:30px;line-height:1}
   .sessname{display:block;font-family:Fredoka,sans-serif;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -891,7 +892,7 @@
    Données stockées localement (localStorage) sur l'appareil.
    ============================================================ */
 
-const APP_VERSION = "2.38.0";
+const APP_VERSION = "2.38.1";
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
   // textes en accesseurs : ils suivent la langue choisie (T)
@@ -3646,7 +3647,7 @@ function historyTable(game, ri, scoring){
 /* lignes « gagnant + score facultatif » (pickWinners, logShelfWin) ; won = Set, scores = {id: texte} */
 function winScoreRows(ids, won, scores){
   return `<div class="wsrows">${ids.map(id => `<div class="wsrow ${won.has(id)?"on":""}">
-    <button class="chip wide ${won.has(id)?"sel":""}" data-wn="${id}">🏆 ${esc(byId(id).name)}</button>
+    <button class="chip wide ${won.has(id)?"sel":""}" data-wn="${id}"><span>🏆</span><span class="wsn">${esc(byId(id).name)}</span></button>
     <input type="text" inputmode="decimal" class="wsin" data-sc="${id}" value="${esc(scores[id] || "")}" placeholder="${T("score","score")}" aria-label="${T("Score de","Score of")} ${esc(byId(id).name)}"></div>`).join("")}</div>`;
 }
 function bindScoreInputs(scores){
