@@ -870,6 +870,24 @@
   .sesst{flex:none;font-size:12px;font-weight:800;padding:4px 10px;border-radius:999px;background:var(--sc-high);color:var(--on-surface-variant)}
   .sesst.on{background:var(--tertiary);color:#fff}
   .row.wrap{flex-wrap:wrap}
+  .dlast{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px 12px;border-radius:14px;background:color-mix(in srgb,var(--g) 12%,transparent);font-size:14px}
+  .dlast .dlastd{flex:1;color:var(--on-surface-variant);text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .dlast .dlastv{font-family:Fredoka,sans-serif;font-size:24px;min-width:44px;text-align:right}
+  .dlast .dlastv.bust{color:var(--error)}
+  .dlastn{color:var(--on-surface)}
+  body.wide [data-k=dpad] .dpad{gap:8px}
+  body.wide [data-k=dpad] .dpad .chip{height:var(--dk,56px);font-size:clamp(19px,calc(var(--dk,56px)*.36),34px);border-radius:16px}
+  body.wide [data-k=dpad] .dpad .chip.dundo,body.wide [data-k=dpad] .dpad .chip.dnext{font-size:clamp(15px,calc(var(--dk,56px)*.24),24px)}
+  body.wide [data-k=dpad] .dmul button{height:clamp(56px,calc(var(--dk,56px)*.8),88px);font-size:clamp(16px,calc(var(--dk,56px)*.26),24px)}
+  body.wide .dlast{font-size:17px} body.wide .dlast .dlastv{font-size:30px}
+  .drow .dname{font-size:18px}
+  .drow .dscore{flex:none;font-size:32px;line-height:1.1;min-width:64px;text-align:right;font-family:Fredoka,sans-serif}
+  .drow.cur .dscore{color:var(--g)}
+  :root[data-theme=dark] .drow.cur .dscore{color:color-mix(in srgb,var(--g) 55%,#fff)}
+  body.wide .drow{padding:12px 8px !important}
+  body.wide .drow .dname{font-size:24px}
+  body.wide .drow .dscore{font-size:52px;min-width:100px}
+  body.wide .drow .small{font-size:15px}
 </style>
 </head>
 <body>
@@ -892,7 +910,7 @@
    Données stockées localement (localStorage) sur l'appareil.
    ============================================================ */
 
-const APP_VERSION = "2.38.1";
+const APP_VERSION = "2.39.0";
 const STORE_KEY = "compagnon-jeux-v1"; // (clé inchangée : on garde les données de la v1)
 const GAMES = {
   // textes en accesseurs : ils suivent la langue choisie (T)
@@ -1685,6 +1703,8 @@ SCREENS.settings = () => {
     <div class="card" data-k="snd">${ch("vol",T("Son","Sound"),"","mustard")}
       <p class="muted small" style="margin:0 0 10px">${T("Roulette, ping, dés et petits clics","Wheel, ping, dice and little clicks")}</p>
       <div class="seg"><button data-snd="1" class="${snd?"on":""}">${T("Activé","On")}</button><button data-snd="0" class="${snd?"":"on"}">${T("Coupé","Off")}</button></div>
+      <label class="switchrow" style="margin-top:12px"><span><b>${T("Annonce vocale des scores","Spoken scores")}</b><small>${T("fléchettes : le score de chaque volée est annoncé à voix haute","darts: each visit's score is called out loud")}</small></span>
+        <input type="checkbox" class="tgl" id="voiceOn" ${state.voice !== false ? "checked" : ""}></label>
     </div>
     <div class="card" data-k="screen">${ch("screen",T("Écran","Screen"),"","teal")}
       <label class="switchrow"><span><b>${T("Garder l'écran allumé","Keep the screen on")}</b><small>${T("tant que l'app est ouverte","while the app is open")}</small></span>
@@ -1717,6 +1737,10 @@ SCREENS.settings = () => {
   view.querySelectorAll("[data-snd]").forEach(b => b.onclick = () => {
     state.sound = b.dataset.snd === "1"; save(); if(state.sound) sfx.ping(); render();
   });
+  document.getElementById("voiceOn").onchange = e => {
+    state.voice = e.target.checked; save(); sfx.tap();
+    if(state.voice) say(T("Cent quatre-vingts !","One hundred and eighty!"));
+  };
   document.getElementById("keepOn").onchange = e => {
     state.keepOn = e.target.checked; save(); sfx.tap(); applyKeepOn();
     toast(state.keepOn ? T("L'écran restera allumé","The screen will stay on") : T("L'écran pourra se mettre en veille","The screen may go to sleep"));
@@ -3857,6 +3881,20 @@ window.closeBidTable = () => { if(!bidTable) return false; bidTable.close(); ret
    Une volée = 3 fléchettes. Dépasser zéro (ou finir sans double) = « bust » :
    la volée ne compte pas. Suggestion de finish jusqu'à 170.
    ============================================================ */
+/* annonce vocale (fléchettes) : synthèse native dans l'APK, Web Speech ailleurs */
+function say(text){
+  if(state.voice === false || !text) return;
+  try{
+    if(window.AndroidTheme && AndroidTheme.speak){ AndroidTheme.speak(String(text), LANG === "en" ? "en" : "fr"); return; }
+    const ss = window.speechSynthesis; if(!ss) return;
+    ss.cancel();
+    const u = new SpeechSynthesisUtterance(String(text)), lang = LANG === "en" ? "en-GB" : "fr-FR";
+    u.lang = lang; u.rate = 1.02;
+    const v = ss.getVoices().find(v => v.lang === lang) || ss.getVoices().find(v => v.lang && v.lang.slice(0, 2) === lang.slice(0, 2));
+    if(v) u.voice = v;
+    ss.speak(u);
+  }catch(e){}
+}
 const dartVal = d => d.v * d.m;
 const dartLbl = d => d.v === 0 ? "0" : d.v === 25 ? (d.m === 2 ? "Bull" : "25") : (d.m === 3 ? "T" : d.m === 2 ? "D" : "") + d.v;
 function dartsNewLeg(game, firstIdx){
@@ -3909,12 +3947,15 @@ function dartsPlay(gid){
   const last = D.darts[D.darts.length - 1];
   const isBust = left < 0 || (o.dout && left === 1) || (left === 0 && o.dout && last && !(last.m === 2));
   const avg = id => D.thrown[id] ? (D.scored[id] / D.thrown[id] * 3).toFixed(1) : "–";
+  const lastOf = id => { for(let i = D.log.length - 1; i >= 0; i--) if(D.log[i].id === id) return D.log[i]; return null; };
+  const lastTxt = e => e ? (e.bust ? "Bust" : String(e.total)) : "";
+  const lv = D.log[D.log.length - 1];
   const co = !isBust && left > 0 && left <= 170 ? CHECKOUT(left, o.dout, 3 - D.darts.length) : null;
 
   const board = `<div class="card dboard" data-k="dboard">${ch("trophy",T("Tableau","Scoreboard"), `${o.start}${o.dout?T(" · double sortie"," · double out"):""}`,"mustard")}
-    ${game.order.map(id => `<div class="rankrow row ${id===pid&&!D.winner?"cur":""}" data-id="${id}" style="padding:8px 6px">
-      <b style="flex:1">${esc(byId(id).name)}</b><span class="muted small" style="flex:none">${T("moy.","avg")} ${avg(id)}${D.legs[id]?` · ${D.legs[id]} ${T("manche","leg")}${D.legs[id]>1?"s":""}`:""}</span>
-      <b style="flex:none;font-size:22px;min-width:52px;text-align:right;font-family:Fredoka,sans-serif">${id===pid&&!D.winner?left<0?before:left:D.rem[id]}</b></div>`).join("")}</div>`;
+    ${game.order.map(id => `<div class="rankrow row drow ${id===pid&&!D.winner?"cur":""}" data-id="${id}" style="padding:8px 6px">
+      <b class="dname" style="flex:1">${esc(byId(id).name)}</b><span class="muted small" style="flex:none">${lastOf(id) ? `${T("dern.","last")} <b class="dlastn">${lastTxt(lastOf(id))}</b> · ` : ""}${T("moy.","avg")} ${avg(id)}${D.legs[id]?` · ${D.legs[id]} ${T("manche","leg")}${D.legs[id]>1?"s":""}`:""}</span>
+      <b class="dscore">${id===pid&&!D.winner?left<0?before:left:D.rem[id]}</b></div>`).join("")}</div>`;
 
   if(D.winner){
     recordGame(gid, game, Object.fromEntries(game.order.map(id => [id, D.thrown[id] ? +(D.scored[id] / D.thrown[id] * 3).toFixed(1) : null])), [D.winner]); save();
@@ -3938,6 +3979,7 @@ function dartsPlay(gid){
         return D.darts[i] ? `<div class="dslot on">${dartLbl(D.darts[i])}</div>` : hd ? `<div class="dslot hint">${dartLbl(hd)}</div>` : `<div class="dslot">–</div>`; }).join("")}<div class="dslot sum">${volley}</div></div>
       ${co ? `<div class="dout">🎯 ${T("Finish possible","Checkout")}${COLON()}<b>${co.map(dartLbl).join(" · ")}</b></div>`
         : !isBust && left > 1 && left <= 170 && D.darts.length < 3 ? `<div class="dout none">${T(`Pas de finish possible avec ${pl(3 - D.darts.length, "fléchette", "dart")} : prépare le suivant`, `No checkout with ${pl(3 - D.darts.length, "fléchette", "dart")}: set up the next one`)}</div>` : ""}
+      ${lv ? `<div class="dlast"><span>${T("Dernière volée","Last visit")}${COLON()}<b>${esc(byId(lv.id) ? byId(lv.id).name : "?")}</b></span><span class="dlastd">${lv.darts.map(dartLbl).join(" · ")}</span><b class="dlastv ${lv.bust?"bust":""}">${lastTxt(lv)}</b></div>` : ""}
     </div>
     <div class="card" data-k="dpad">
       <div class="dmul">${[[1,T("Simple","Single")],[2,"Double"],[3,"Triple"]].map(([m,l]) => `<button data-mul="${m}" class="${mul===m?"on":""} ${nd && nd.m===m && mul!==m?"hint":""}">${l}</button>`).join("")}</div>
@@ -3948,6 +3990,13 @@ function dartsPlay(gid){
         <button class="chip dnext" id="dNext">${T("Volée ›","Next ›")}</button></div>
     </div>${board}`;
 
+  const callout = () => {
+    const vb = D.darts.reduce((a, d) => a + dartVal(d), 0), l = D.rem[pid] - vb, ld = D.darts[D.darts.length-1];
+    const bust = l < 0 || (o.dout && l === 1) || (l === 0 && o.dout && !(ld && ld.m === 2));
+    if(bust) return "Bust";
+    if(l === 0) return T(`${byId(pid).name} gagne la manche !`, `Game shot, ${byId(pid).name}!`);
+    return vb === 0 ? T("Zéro","No score") : String(vb);
+  };
   const commit = () => {
     const vb = D.darts.reduce((a, d) => a + dartVal(d), 0), l = D.rem[pid] - vb, ld = D.darts[D.darts.length-1];
     const bust = l < 0 || (o.dout && l === 1) || (l === 0 && o.dout && !(ld && ld.m === 2));
@@ -3968,10 +4017,17 @@ function dartsPlay(gid){
     const vb = D.darts.reduce((a, d) => a + dartVal(d), 0), l = D.rem[pid] - vb;
     const done = D.darts.length === 3 || l <= 0 || (o.dout && l === 1);
     save(); render();
-    if(done){ busy = true; setTimeout(commit, 700); }
+    if(done){ busy = true; say(callout()); setTimeout(commit, 700); }
   });
   document.getElementById("dBack").onclick = () => { if(busy) return; sfx.tap(); if(D.darts.length) D.darts.pop(); else { dartsUndo(game); toast(T("Volée précédente rouverte","Previous visit reopened")); } save(); render(); };
-  document.getElementById("dNext").onclick = () => { if(busy) return; commit(); };
+  document.getElementById("dNext").onclick = () => { if(busy) return; say(callout()); commit(); };
+  // tablette : les touches occupent toute la hauteur disponible
+  if(document.body.classList.contains("wide")){
+    const pad = view.querySelector(".dpad"), r = pad.getBoundingClientRect();
+    const avail = window.innerHeight - r.top - 30, gap = 8;
+    const k = Math.max(56, Math.min(120, Math.floor((avail - gap * 4) / 5)));
+    view.querySelector('[data-k="dpad"]').style.setProperty("--dk", k + "px");
+  }
 }
 
 /* ============================================================
